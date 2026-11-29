@@ -143,6 +143,7 @@ export const ASSETS = {
   tree:       { url, kind:'tree', heightM:10,
                 editor: { category:'object', footprintR:0.9, collidable:true, color:'#3a6b3f' } },
   farmhouse:  { ..., editor: { category:'object', footprintR:7,  collidable:true, color:'#8a5a3b' } },
+  cathedral:  { ..., editor: { category:'object', footprintR:12, collidable:true, color:'#b8a98a' } },
   tank_6:     { ..., editor: { category:'vehicle', footprintR:2.4, collidable:true, color:'#4a6b4a' } },
   ...
 };

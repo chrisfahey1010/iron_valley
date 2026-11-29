@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-29 — Cathedral level-object asset (Blender + full game wiring)
+
+- **assets_src/cathedral/build.py** (new) — Low-poly Gothic cathedral: ~24 m footprint (x centered at origin), nave + semicircular apse + slate roof + twin towers (~16 m shaft + 3 m spires), gable, rose windows, pilasters, cornices; origin at ground level, exported 1 game unit = 1 m. Output: `public/models/cathedral.glb` + editable `cathedral.blend`; `render_preview.py` + `preview.png` for headless preview.
+- **src/cathedral.js** (new) — GLB loader mirroring `farmhouse.js` (scales footprint long axis to `lengthM` = 24 m).
+- **src/scale.js** — `cathedral` ASSETS entry (`kind: 'props'`, `lengthM: 24`, editor category 'object', footprintR 12, collidable, color `#b8a98a`) → shows up in the level editor's object palette automatically.
+- **src/objects.js** — `cathedral` loader registration; placement pushes `cathedralColliders` entry (oriented-box nave, ~12.1 m × ~6.2 m × ~9.3 m tall + twin tower columns at r = 2.9 m, ~17.4 m tall); instances registered in `occluderMeshes` for aim/LoS.
+- **src/world.js** — new `cathedralColliders` array; `resolveObstacles` pushes tanks out of the nave box (same `pushOutOfBox` path as farmhouses).
+- **src/shells.js** — `cathedralHit(q)` (tower cylinders full-height, nave box up to ~9.3 m; spires are visual-only); splash damage and rock impact SFX on hit (`'cathedral'` reason), same pattern as farmhouses.
+- **src/main.js** — `'cathedral'` added to splash/impact-kind mapping (`'cathedral'` → rock SFX) and to the splash-damage reasons list.
+- **test_cathedral.mjs** (new) — headless node tests: nave-box shell hit → rock; tower-column hit; above-tower pass-through; tank push-out. All pass alongside the existing `test_collision.mjs`.
+- **README.md / AGENTS.md / docs/LEVEL_EDITOR_PLAN.md** — cathedral documented in module map, level-object lists, editor palette docs and aim/LoS occluder lists.
+
 ## 2026-11-28 — World-scale muzzle flash rig for tanks
 
 - **src/tank.js** — replaced the flat yellow flash cone with a barrel-aligned additive flash rig parented to the muzzle (unit-normalized by `1/worldScale`): canvas-generated radial-gradient sprite texture, two additive sprites (bright core + wide halo, plus a rotating streak), a short additive core cone, and a decaying orange `PointLight` (intensity ~9, distance 14). `fireFlash()` randomizes duration (0.08–0.12 s) and rotation; `updateFlash(dt)` animates scale/opacity/light falloff over the shot, then hides the rig. Flash objects have `raycast = () => {}` so aim/shell raycasters never touch them. `dispose()` now tears down the whole rig (sprites, core cone, light, texture).

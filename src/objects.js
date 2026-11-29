@@ -2,11 +2,12 @@
 // register colliders in world.js's collider arrays.
 import * as THREE from 'three';
 import { ASSETS } from './scale.js';
-import { terrainHeight, treeColliders, farmhouseColliders, objectColliders, rebuildTreeGrid } from './world.js';
+import { terrainHeight, treeColliders, farmhouseColliders, cathedralColliders, objectColliders, rebuildTreeGrid } from './world.js';
 import { loadTreeModel } from './tree.js';
 import { loadFarmhouseModel } from './farmhouse.js';
 import { loadMgEmplacementModel } from './mg_emplacement.js';
 import { loadFlagpoleModel } from './flagpole.js';
+import { loadCathedralModel } from './cathedral.js';
 
 export const occluderMeshes = []; // solid world occluders (farmhouses), for camera/barrel raycasts
 
@@ -15,6 +16,7 @@ const loaders = {
   farmhouse: loadFarmhouseModel,
   mg_emplacement: loadMgEmplacementModel,
   flagpole: loadFlagpoleModel,
+  cathedral: loadCathedralModel,
 };
 
 function rootedBase(x, z, baseRadius) {
@@ -40,6 +42,7 @@ export async function loadObjectSources(level) {
 export function placeObjects(scene, level, sources) {
   treeColliders.length = 0;
   farmhouseColliders.length = 0;
+  cathedralColliders.length = 0;
   objectColliders.length = 0;
   const placed = [];
   const instances = [];
@@ -58,7 +61,7 @@ export function placeObjects(scene, level, sources) {
     inst.position.set(o.x, base - (o.type === 'tree' ? 0.35 : 0.15), o.z);
     inst.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
     scene.add(inst);
-    if (o.type === 'farmhouse') occluderMeshes.push(inst);
+    if (o.type === 'farmhouse' || o.type === 'cathedral') occluderMeshes.push(inst);
     placed.push(o);
     instances.push({ def: o, instance: inst });
     if (editorMeta.collidable !== false) {
@@ -68,6 +71,16 @@ export function placeObjects(scene, level, sources) {
       } else if (o.type === 'farmhouse') {
         // oriented box (local X = model length axis), slightly trimmed to its edges
         farmhouseColliders.push({ x: o.x, z: o.z, rot: o.rotation || 0, halfW: 6.7 * scale, halfD: 3.7 * scale });
+      } else if (o.type === 'cathedral') {
+        // nave footprint box + twin tower cylinders (local X = model length axis)
+        cathedralColliders.push({
+          x: o.x, z: o.z, rot: o.rotation || 0,
+          halfW: 12.1 * scale, halfD: 6.2 * scale, h: 9.3 * scale,
+          towers: [
+            { lx: 9.575 * scale, lz: 3.55 * scale, r: 2.9 * scale, h: 17.4 * scale },
+            { lx: 9.575 * scale, lz: -3.55 * scale, r: 2.9 * scale, h: 17.4 * scale },
+          ],
+        });
       } else {
         // MG emplacements keep movement collision but are skipped by shells in
         // shells.js (they have their own turret/sandbag hit logic there).

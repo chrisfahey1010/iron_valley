@@ -71,6 +71,10 @@ export function terrainHeight(x, z) {
 // Collision circles — registered by src/objects.js during placement.
 export const treeColliders = [];      // small trunk circles (leaves are passable)
 export const farmhouseColliders = []; // oriented boxes {x,z,rot,halfW,halfD,r}
+// Cathedrals: oriented-box + tower-column colliders.
+// {x, z, rot, halfW, halfD, h, towers: [{lx, lz, r, h}]}
+// (local tower offsets are in unrotated model space; multiply by scale when adding)
+export const cathedralColliders = [];
 export const objectColliders = [];
 export const deadTankColliders = [];  // wrecks: {x,z,r}
 
@@ -333,6 +337,7 @@ export function resolveObstacles(pos, radius) {
     }
   }
   for (const b of farmhouseColliders) pushOutOfBox(pos, radius, b);
+  for (const c of cathedralColliders) pushOutOfBox(pos, radius, c);
   // river bank: push out unless on bridge
   if (!inBridgeSpan(pos.x, pos.z)) {
     const rd = riverDist(pos.x, pos.z);

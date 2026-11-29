@@ -1,6 +1,6 @@
 // Shell simulation: gravity, segmented collision, trail, impact FX.
 import * as THREE from 'three';
-import { terrainHeight, treeColliders, treesNear, farmhouseColliders, objectColliders, deadTankColliders, WORLD_SIZE } from './world.js';
+import { terrainHeight, treeColliders, treesNear, farmhouseColliders, cathedralColliders, objectColliders, deadTankColliders, WORLD_SIZE } from './world.js';
 
 const _mgTmp = new THREE.Vector3();
 
@@ -24,6 +24,24 @@ function trunkHit(q) {
   for (const t of near) {
     const base = t.base ?? terrainHeight(t.x, t.z);
     if (Math.abs(q.y - base) < 12 && (q.x - t.x) ** 2 + (q.z - t.z) ** 2 < (t.r + 0.15) ** 2) return t;
+  }
+  return null;
+}
+
+function cathedralHit(q) {
+  for (const c of cathedralColliders) {
+    const dx = q.x - c.x, dz = q.z - c.z;
+    const rot = c.rot || 0;
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    const lx = dx * cos - dz * sin, lz = dx * sin + dz * cos;
+    const base = terrainHeight(c.x, c.z);
+    // twin tower columns (full-height)
+    for (const t of c.towers || []) {
+      const ddx = lx - t.lx, ddz = lz - t.lz;
+      if (ddx * ddx + ddz * ddz <= t.r * t.r && q.y >= base - 0.5 && q.y <= base + t.h) return c;
+    }
+    // nave box (lower height — towers cover the rest)
+    if (Math.abs(lx) <= c.halfW && Math.abs(lz) <= c.halfD && q.y >= base - 0.5 && q.y <= base + c.h) return c;
   }
   return null;
 }
@@ -61,6 +79,7 @@ export function predictPath({ muzzle, dir, tanks, maxTime = 4.0 }) {
       for (const b of farmhouseColliders) {
         if (boxHit(q, b)) return { point: q, hitTank: null, hitObstacle: 'rock' };
       }
+      if (cathedralHit(q)) return { point: q, hitTank: null, hitObstacle: 'rock' };
       // objects (flagpole, ...): pole/trunk-like hit
       if (objectHit(q)) return { point: q, hitTank: null, hitObstacle: 'rock' };
       // tree trunks (leaves pass through)
@@ -138,6 +157,11 @@ export class Shell {
           logImpact({reason:'farmhouse',x:q.x,y:q.y,z:q.z});
           return { consumed: true, reason: 'farmhouse', impactPoint: q };
         }
+      }
+      if (cathedralHit(q)) {
+        this.impact(q);
+        logImpact({reason:'cathedral',x:q.x,y:q.y,z:q.z});
+        return { consumed: true, reason: 'cathedral', impactPoint: q };
       }
       // objects (flagpole, ...): pole/trunk-like hit
       if (objectHit(q)) {

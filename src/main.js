@@ -671,7 +671,7 @@ function update(dt) {
         } else if (r.reason === 'sandbag' && r.target) {
           // sandbags go away — turret is now more vulnerable
           r.target.destroySandbags();
-        } else if ((r.reason === 'terrain' || r.reason === 'tree' || r.reason === 'farmhouse') && r.impactPoint) {
+        } else if ((r.reason === 'terrain' || r.reason === 'tree' || r.reason === 'farmhouse' || r.reason === 'cathedral') && r.impactPoint) {
           // splash damage: a shell landing next to a live turret kills it
           for (const mg of mgas) {
             if (!mg.armed) continue;
@@ -687,7 +687,7 @@ function update(dt) {
         }
       }
       const kind = r.reason === 'tank' || r.reason === 'wreck' || r.reason === 'turret' ? 'tank'
-        : r.reason === 'farmhouse' || r.reason === 'tree' ? 'rock'
+        : r.reason === 'farmhouse' || r.reason === 'tree' || r.reason === 'cathedral' ? 'rock'
         : 'terrain';
       // terrain SFX for the shell's own impact (skipped when splash just killed the turret)
       if (r.impactPoint && !shells[i].bullet && !(r.reason === 'terrain' && splashKill)) {
