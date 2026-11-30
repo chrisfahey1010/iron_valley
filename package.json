@@ -5,13 +5,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:release": "vite build --mode release --outDir dist-release",
+    "verify:release": "node --test scripts/check-release.mjs",
+    "deploy": "npm run build:release && npm run verify:release && wrangler deploy"
   },
   "dependencies": {
     "three": "^0.160.0"
   },
   "devDependencies": {
-    "vite": "^5.4.21"
+    "vite": "^5.4.21",
+    "wrangler": "4.169.1"
   },
   "private": true,
   "type": "module"

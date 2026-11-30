@@ -21,6 +21,33 @@ npm run preview  # serve the production build
 
 Open http://localhost:4173/ (or the URL printed by `npm run dev`). The game is fully self-contained (Three.js, no external assets). Grass is instanced tufts (`src/grass.js`, ~120k, crossed quads with per-instance tint + wind sway; uniform 0.5–1.0 m scale, fade 120–400 m) over the terrain's tiled grass ground texture; tunables at the top of `src/grass.js`. Combat theme: `public/audio/combat-theme.mp3` (60s loop, Stable Audio 3). Shell-fire SFX: `public/audio/shell-fire.mp3` (Stable Audio 3, One-shot). MG burst SFX: `public/audio/mg-burst.mp3` (Stable Audio 3, SFX, 3 s heavy machinegun rattle loop). Tank engine SFX: `public/audio/tank-idle.mp3` (5 s seamless quiet idle rumble loop) and `public/audio/tank-drive.mp3` (5 s seamless continuous full-throttle engine roar, crossfaded-looped from the chopped Audacity recording). Impact SFX: `public/audio/impact-{tank,terrain,rock}-{a,b}.mp3` (Stable Audio 3, One-shot, randomized per impact).
 
+## Production deployment
+
+The production site at `https://ironvalley.app` runs on Cloudflare Workers Static Assets. The release build contains the game and its assets, not the level editor.
+
+Cloudflare Workers Builds should track `main` from the root of `chrisfahey1010/iron_valley`. Set the build command to `node --test test_cathedral.mjs test_collision.mjs` and the deploy command to `npm run deploy -- --tag "$WORKERS_CI_COMMIT_SHA"`. The deploy script builds and checks the game-only output before publishing. Use `.node-version` for the build runtime, and leave non-production builds disabled.
+
+For a manual release, use a clean checkout of the intended commit: the build copies `public/level.json` from the current checkout, including any local edits.
+
+```bash
+npm ci
+npm run build:release
+npm run verify:release
+npm exec -- wrangler deploy --dry-run
+npm exec -- wrangler login  # first time only
+npm run deploy
+```
+
+Wrangler manages the apex custom domain. For initial zone setup, deploy a **Single Redirect** in the `ironvalley.app` Cloudflare zone with these settings:
+
+- Custom filter: `http.host eq "www.ironvalley.app" or (http.host eq "ironvalley.app" and not ssl)`
+- Dynamic target: `concat("https://ironvalley.app", http.request.uri.path)`
+- Status: **301**; **Preserve query string** enabled.
+
+Then add the **proxied** `A` record for `www` to the reserved placeholder `192.0.2.0`. The redirect runs at Cloudflare before it reaches an origin. Leave the DNS record and rule in place on subsequent releases.
+
+Once DNS and TLS are active, confirm the game loads at the apex, `/editor.html` returns `404`, and `https://www.ironvalley.app/level.json?check=1` returns a `301` to `https://ironvalley.app/level.json?check=1`.
+
 ## Controls
 
 | Input | Action |

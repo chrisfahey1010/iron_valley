@@ -31,14 +31,14 @@ function levelSavePlugin() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [levelSavePlugin()],
   build: {
     rollupOptions: {
       input: {
         main: resolve(__dirname, 'index.html'),
-        editor: resolve(__dirname, 'editor.html'),
+        ...(mode === 'release' ? {} : { editor: resolve(__dirname, 'editor.html') }),
       },
     },
   },
-});
+}));

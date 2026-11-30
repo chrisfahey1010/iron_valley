@@ -12,8 +12,10 @@ Low-poly 3D tank valley (Three.js + Vite, no backend, no external assets). A 1 k
 - `npm run dev` — Vite dev server
 - `npm run build` — production build into `dist/`
 - `npm run preview` — serve production build (typically http://localhost:4173/)
+- `npm run build:release` — build the public game only, into `dist-release/`
+- `npm run verify:release` — check the public build after building it
 
-No test or lint scripts exist; verify changes by `npm run build` and playing in the browser.
+Verify gameplay changes by `npm run build` and playing in the browser. Run `node --test test_cathedral.mjs test_collision.mjs` for collision checks. See the README for the Cloudflare deploy procedure.
 
 ## Module map (`src/`)
 
