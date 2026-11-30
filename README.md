@@ -25,7 +25,9 @@ Open http://localhost:4173/ (or the URL printed by `npm run dev`). The game is f
 
 The production site at `https://ironvalley.app` runs on Cloudflare Workers Static Assets. The release build contains the game and its assets, not the level editor.
 
-Cloudflare Workers Builds should track `main` from the root of `chrisfahey1010/iron_valley`. Set the build command to `node --test test_cathedral.mjs test_collision.mjs` and the deploy command to `npm run deploy -- --tag "$WORKERS_CI_COMMIT_SHA"`. The deploy script builds and checks the game-only output before publishing. Use `.node-version` for the build runtime, and leave non-production builds disabled.
+Pushing to `main` in `chrisfahey1010/iron_valley` triggers a production build. Other branches do not deploy. In Cloudflare, open **Workers & Pages → iron-valley → Deployments** to check the active version; the version tag is the Git commit SHA.
+
+Workers Builds runs `node --test test_cathedral.mjs test_collision.mjs` from the repository root, then `npm run deploy -- --tag "$WORKERS_CI_COMMIT_SHA"`. The deploy script builds and checks the game-only output before publishing. `.node-version` pins the build runtime.
 
 For a manual release, use a clean checkout of the intended commit: the build copies `public/level.json` from the current checkout, including any local edits.
 
