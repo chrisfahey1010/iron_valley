@@ -1,6 +1,6 @@
 // Headless collision tests for Iron Valley (node, pure math)
 import * as THREE from 'three';
-import { farmhouseColliders, treeColliders, deadTankColliders, resolveObstacles, terrainHeight, pushOutOfBox } from './src/world.js';
+import { farmhouseColliders, treeColliders, deadTankColliders, resolveObstacles, terrainHeight, pushOutOfBox, artilleryColliders } from './src/world.js';
 import { predictPath } from './src/shells.js';
 
 let failures = 0;
@@ -69,6 +69,26 @@ farmhouseColliders.push(houseRot);
 const rotPos = new THREE.Vector3(0, 0, 0);
 pushOutOfBox(rotPos, 2.5, houseRot);
 check('tank pushed out of rotated farmhouse box', Math.hypot(rotPos.x, rotPos.z) > 0.1);
+
+// artillery oriented box: shell straight down the length axis hits the emplacement
+// clear the prior synthetic colliders so only artillery can intersect the path
+farmhouseColliders.length = 0;
+treeColliders.length = 0;
+deadTankColliders.length = 0;
+artilleryColliders.length = 0;
+const art = {
+  x: 0, z: 0, rot: 0,  halfW: 1.65, halfD: 2.60, offsetZ: -0.99, base: terrainHeight(0, 0), maxHeight: 4.0, id: 'art-test',
+};
+artilleryColliders.push(art);
+const artMuzzle = new THREE.Vector3(-30, terrainHeight(-30, -0.99) + 3.0, -0.99);
+const artDir = new THREE.Vector3(1, 0, 0).normalize();
+const artHit = predictPath({ muzzle: artMuzzle, dir: artDir, tanks: [], artilleries: [{ collider: art, armed: true }] });
+check('shell hits artillery emplacement', !!artHit && artHit.hitObstacle === 'artillery');
+
+// tank pushed out of the artillery footprint (spawn at the box centre)
+const artPos = new THREE.Vector3(0, 0, -0.99);
+resolveObstacles(artPos, 2.5);
+check('tank pushed out of artillery footprint', Math.hypot(artPos.x - 0, artPos.z - -0.99) > 0.1);
 
 console.log(failures === 0 ? '\nALL TESTS PASSED' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

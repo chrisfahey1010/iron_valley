@@ -76,6 +76,7 @@ export const farmhouseColliders = []; // oriented boxes {x,z,rot,halfW,halfD,r}
 // (local tower offsets are in unrotated model space; multiply by scale when adding)
 export const cathedralColliders = [];
 export const objectColliders = [];
+export const artilleryColliders = [];  // oriented boxes: {x,z,rot,halfW,halfD,offsetZ,base,maxHeight}
 export const deadTankColliders = [];  // wrecks: {x,z,r}
 
 // ---- Spatial index for tree trunks ----
@@ -313,7 +314,7 @@ export function isOnBridge(x, z) {
 export function pushOutOfBox(pos, radius, box) {
   const dx = pos.x - box.x, dz = pos.z - box.z;
   const c = Math.cos(box.rot), s = Math.sin(box.rot);
-  const lx = dx * c - dz * s, lz = dx * s + dz * c;
+  const lx = dx * c - dz * s, lz = dx * s + dz * c - (box.offsetZ || 0);
   const qx = Math.max(-box.halfW, Math.min(box.halfW, lx));
   const qz = Math.max(-box.halfD, Math.min(box.halfD, lz));
   const ddx = lx - qx, ddz = lz - qz;
@@ -372,6 +373,7 @@ export function resolveObstacles(pos, radius) {
   }
   for (const b of farmhouseColliders) pushOutOfBox(pos, radius, b);
   for (const c of cathedralColliders) pushOutOfBox(pos, radius, c);
+  for (const a of artilleryColliders) pushOutOfBox(pos, radius, a);
   // river bank: push out unless on bridge
   if (!inBridgeSpan(pos.x, pos.z)) {
     const rd = riverDist(pos.x, pos.z);

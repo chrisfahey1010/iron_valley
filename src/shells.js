@@ -1,6 +1,6 @@
 // Shell simulation: gravity, segmented collision, trail, impact FX.
 import * as THREE from 'three';
-import { terrainHeight, treeColliders, treesNear, farmhouseColliders, cathedralColliders, objectColliders, deadTankColliders, WORLD_SIZE } from './world.js';
+import { terrainHeight, treeColliders, treesNear, farmhouseColliders, cathedralColliders, objectColliders, artilleryColliders, deadTankColliders, WORLD_SIZE } from './world.js';
 
 const _mgTmp = new THREE.Vector3();
 
@@ -46,6 +46,15 @@ function cathedralHit(q) {
   return null;
 }
 
+function artilleryHitBox(q, a) {
+  const dx = q.x - a.x, dz = q.z - a.z;
+  const c = Math.cos(a.rot), s = Math.sin(a.rot);
+  const lx = dx * c - dz * s, lz = dx * s + dz * c - (a.offsetZ || 0);
+  if (Math.abs(lx) > (a.halfW || 0) || Math.abs(lz) > (a.halfD || 0)) return false;
+  const base = a.base ?? terrainHeight(a.x, a.z);
+  return q.y >= base - 0.4 && q.y <= base + (a.maxHeight || 4.0);
+}
+
 function objectHit(q) {
   // Object colliders (props like flagpole): small circles with a tall column.
   for (const o of objectColliders) {
@@ -60,7 +69,7 @@ function objectHit(q) {
 }
 
 // Predict a trajectory from a muzzle pose; returns { point, hitTank, hitObstacle } or null.
-export function predictPath({ muzzle, dir, tanks, maxTime = 4.0 }) {
+export function predictPath({ muzzle, dir, tanks, artilleries = [], maxTime = 4.0 }) {
   const dt = 1 / 120;
   let p = muzzle.clone();
   let v = dir.clone().multiplyScalar(SHELL_SPEED);
@@ -80,6 +89,10 @@ export function predictPath({ muzzle, dir, tanks, maxTime = 4.0 }) {
         if (boxHit(q, b)) return { point: q, hitTank: null, hitObstacle: 'rock' };
       }
       if (cathedralHit(q)) return { point: q, hitTank: null, hitObstacle: 'rock' };
+      // artillery emplacement (live or dead — solid, but a dead unit takes nothing)
+      for (const a of artilleries) {
+        if (a && a.collider && artilleryHitBox(q, a.collider)) return { point: q, hitTank: null, hitObstacle: 'artillery' };
+      }
       // objects (flagpole, ...): pole/trunk-like hit
       if (objectHit(q)) return { point: q, hitTank: null, hitObstacle: 'rock' };
       // tree trunks (leaves pass through)
@@ -135,7 +148,7 @@ export class Shell {
     scene.add(this.trail);
   }
 
-  step(dt, tanks, mgas) {
+  step(dt, tanks, mgas = [], artilleries = []) {
     this.life -= dt;
     if (this.life <= 0) { this.dispose(); return { consumed: true, reason: 'expired' }; }
     const next = this.pos.clone().addScaledVector(this.vel, dt);
@@ -183,6 +196,17 @@ export class Shell {
           this.impact(q);
           logImpact({reason:'wreck',x:q.x,y:q.y,z:q.z});
           return { consumed: true, reason: 'wreck', target: { wreck: true, pos: new THREE.Vector3(w.x, base, w.z) }, impactPoint: q };
+        }
+      }
+      // artillery emplacements (live or dead — solid; a dead unit just takes nothing)
+      if (!this.bullet) {
+        for (const a of artilleries) {
+          if (!a || !a.collider) continue;
+          if (artilleryHitBox(q, a.collider)) {
+            this.impact(q);
+            logImpact({reason:'artillery',x:q.x,y:q.y,z:q.z});
+            return { consumed: true, reason: 'artillery', target: a, impactPoint: q };
+          }
         }
       }
       // tanks (exclude owner; wrecks handled above)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 — 10.5 cm leFH artillery emplacement + editor placement
+
+- **assets_src/artillery_emplacement/** (new) — Blender build (`build.py` + preview/export scripts) producing `public/models/artillery_emplacement.glb` (~5.5 m footprint, low-poly grey/olive 10.5 cm leFH-style trail howitzer); deterministic previews in the same folder.
+- **src/artillery_emplacement.js** (new) — `ARTILLERY_TUNING` (2 hits to destroy, 4.0 m splash radius, 1.65 m half-width × 2.60 m half-depth rotated collision box, 4.0 m max height) + `ArtilleryEmplacement`: one shared GLB, per-instance material clones, in-engine destroyed state (gun pivot leans, rig leans slightly, materials darken), reset restores. No firing logic yet.
+- **src/scale.js / src/objects.js / src/world.js** — `artillery_emplacement` manifest entry + loader registration; placement pushes an oriented collider (with an offset so the box sits around the model's centre of gravity) onto `artilleryColliders`, and tanks push out of it (same `pushOutOfBox` path as farmhouses/cathedral).
+- **src/shells.js** — `artilleryHitBox()` + predict/step integration: tank-fired shells are consumed by the box (direct or splash) with `'artillery'` reason; the same tank-impact SFX plays on hits.
+- **src/main.js** — creates artillery instances and wires splash damage, tank-impact SFX, shell consumption, `window.__iv.artillery`, and match reset.
+- **test_collision.mjs** — new artillery shell-hit and push-out assertions.
+- **public/level.json** — four `artillery_emplacement` level objects placed in the editor.
+- **README.md / AGENTS.md / docs/CHANGELOG.md** — emplacement documented.
+
 ## 2026-11-30 — crops ground overlay: exact polygon fill + terrain-conforming
 
 - **src/world.js** — crops overlay rebuilt. Previously it dropped any cell with an outside corner, so the tilled-soil texture stopped up to one 4 m cell short of the polygon edge (grass showing at borders); a boundary-only earcut triangulation was tried first and caused large flat interior triangles that sliced through terrain (dips and bulges). Now each 4 m cell is clipped to the region polygon (Sutherland–Hodgman, both polygon windings — exact for the convex-quad regions level.json uses) and fan-triangulated, with vertices at `terrainHeight(x, z) + 0.09` and UVs at 1 repeat per 7 m. Overlay reaches the polygon edge with 4 m interior height sampling; normals auto-flip to stay up-facing.

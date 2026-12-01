@@ -8,6 +8,8 @@ import { loadObjectSources, placeObjects, occluderMeshes } from './objects.js';
 import { Flagpole } from './flagpole.js';
 import { wind } from './wind.js';
 import { MgEmplacement, MG_TUNING } from './mg_emplacement.js';
+import { ArtilleryEmplacement, ARTILLERY_TUNING } from './artillery_emplacement.js';
+import { artilleryColliders } from './world.js';
 import { Tank, loadTankModels } from './tank.js';
 import { createGrass } from './grass.js';
 import { createBarley } from './barley.js';
@@ -206,7 +208,7 @@ let level = null;              // validated level.json (see src/level.js)
 let grass = null;              // instanced grass tufts (see grass.js)
 let barley = null;             // instanced barley in crops regions (see barley.js)
 let state = 'menu';           // menu | loading | playing | victory | defeat
-let player = null, enemies = [], shells = [], effects = [], mgas = [], flagpoles = [];
+let player = null, enemies = [], shells = [], effects = [], mgas = [], flagpoles = [], artillery = [];
 let aimYaw = SPAWN_HEADING, aimPitch = -0.03;
 const AIM_DIST = 100;        // max distance used when aim ray misses terrain (sky aim)
 const AIM_MAX = 1500;        // max march distance for terrain intersection
@@ -323,6 +325,7 @@ function resetMatch() {
   menuOverlay.classList.add('hidden');
   // reset MG turret/burst state (instances persist across matches)
   for (const mg of mgas) mg.reset();
+  for (const a of artillery) a.reset();
   for (const fp of flagpoles) fp.reset();
   startTime = performance.now();
   lastTime = 0;
@@ -496,7 +499,7 @@ function updateCues() {
   // yellow ring: predicted first-impact point from the actual barrel
   player.muzzleWorldPos(_muzzle);
   const dir = player.barrelWorldDir();
-  const pred = predictPath({ muzzle: _muzzle, dir, tanks: enemies.filter(e => e.alive) });
+  const pred = predictPath({ muzzle: _muzzle, dir, tanks: enemies.filter(e => e.alive), artilleries: artillery });
   // ensure owner (player) not counted as hit for the player's own aim — filter
   if (pred && pred.hitTank !== player) {
     const ip = projectToScreen(pred.point);
@@ -655,7 +658,7 @@ function update(dt) {
 
   // shells
   for (let i = shells.length - 1; i >= 0; i--) {
-    const r = shells[i].step(dt, [player, ...enemies], mgas);
+    const r = shells[i].step(dt, [player, ...enemies], mgas, artillery);
     if (r.consumed) {
       if (!shells[i].bullet && r.reason === 'tank' && r.target) {
         const dmg = shells[i].owner.isPlayer ? TUNING.shellPlayerDamage : TUNING.enemy.damage;
@@ -664,7 +667,10 @@ function update(dt) {
       // MG emplacement interactions (tank-fired shells only)
       let splashKill = false;
       if (!shells[i].bullet) {
-        if (r.reason === 'turret' && r.target) {
+        if (r.reason === 'artillery' && r.target) {
+          // Direct hit: damage the emplacement, but never resurrect it after it's dead.
+          if (r.target.armed) r.target.hit();
+        } else if (r.reason === 'turret' && r.target) {
           // direct hit on the turret — kill it like a tank
           r.target.destroyTurret();
           registerMgHusk(r.target);
@@ -684,9 +690,20 @@ function update(dt) {
               playImpactAt('tank', r.impactPoint, camera.position);
             }
           }
+          // artillery takes the same tank-impact treatment per splash
+          for (const a of artillery) {
+            if (!a.armed || !a.collider) continue;
+            const dx = r.impactPoint.x - a.collider.x;
+            const dz = r.impactPoint.z - a.collider.z;
+            if (Math.hypot(dx, dz) < ARTILLERY_TUNING.splashRadius) {
+              a.hit();
+              splashKill = true;
+              playImpactAt('tank', r.impactPoint, camera.position);
+            }
+          }
         }
       }
-      const kind = r.reason === 'tank' || r.reason === 'wreck' || r.reason === 'turret' ? 'tank'
+      const kind = r.reason === 'tank' || r.reason === 'wreck' || r.reason === 'turret' || r.reason === 'artillery' ? 'tank'
         : r.reason === 'farmhouse' || r.reason === 'tree' || r.reason === 'cathedral' ? 'rock'
         : 'terrain';
       // terrain SFX for the shell's own impact (skipped when splash just killed the turret)
@@ -847,6 +864,10 @@ async function init() {
     const mgInstances = placed.filter(i => i.def.type === 'mg_emplacement');
     mgas = mgInstances.map(i => new MgEmplacement(scene, i.def, i.instance, onMgFire, (muzzlePos) => playMgBurstAt(muzzlePos, camera.position)));
     if (mgas.length) console.log(`placed ${mgas.length} MG emplacements`);
+    const artInstances = placed.filter(i => i.def.type === 'artillery_emplacement');
+    artillery = artInstances.map(i => new ArtilleryEmplacement(scene, i.def, i.instance));
+    for (const a of artillery) a.collider = artilleryColliders.find(c => c.id === a.def.id) || null;
+    if (artillery.length) console.log(`placed ${artillery.length} artillery emplacements`);
     const fpInstances = placed.filter(i => i.def.type === 'flagpole');
     flagpoles = fpInstances.map(i => new Flagpole(scene, i.def, i.instance));
     if (flagpoles.length) console.log(`placed ${flagpoles.length} flagpole(s)`);
@@ -866,4 +887,4 @@ async function init() {
 }
 init();
 
-window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };
+window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };

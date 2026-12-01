@@ -24,6 +24,8 @@ export const ASSETS = {
                         editor: { category: 'object', footprintR: 12, collidable: true, color: '#b8a98a' } },
   mg_emplacement:     { url: 'models/mg_emplacement.glb', kind: 'props', lengthM: 4.6,
                         editor: { category: 'object', footprintR: 2.3, collidable: true, color: '#7a6a3f' } },
+  artillery_emplacement: { url: 'models/artillery_emplacement.glb', kind: 'props', lengthM: 5.5,
+                        editor: { category: 'object', footprintR: 2.6, collidable: true, color: '#4f4f3d' } },
   flagpole:           { url: 'models/flagpole.glb', kind: 'props', lengthM: 1.2,
                         editor: { category: 'object', footprintR: 0.6, collidable: true, color: '#9a9a9a' } },
 };

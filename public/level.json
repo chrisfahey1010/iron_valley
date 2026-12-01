@@ -22689,6 +22689,38 @@
       "z": -72.57317094933762,
       "rotation": 4.71238898038469,
       "scale": 1
+    },
+    {
+      "id": "artillery_emplacement-593",
+      "type": "artillery_emplacement",
+      "x": -4.316277756436634,
+      "z": -170.13639166292435,
+      "rotation": 3.141592653589793,
+      "scale": 1
+    },
+    {
+      "id": "artillery_emplacement-594",
+      "type": "artillery_emplacement",
+      "x": 163.60743819542427,
+      "z": -162.2768448007079,
+      "rotation": 0,
+      "scale": 1
+    },
+    {
+      "id": "artillery_emplacement-595",
+      "type": "artillery_emplacement",
+      "x": 179.75876032856394,
+      "z": -73.44457306843972,
+      "rotation": 3.141592653589793,
+      "scale": 1
+    },
+    {
+      "id": "artillery_emplacement-596",
+      "type": "artillery_emplacement",
+      "x": 164.30966959251728,
+      "z": -162.6279604992544,
+      "rotation": 3.141592653589793,
+      "scale": 1
     }
   ],
   "menuCamera": {

@@ -2,10 +2,11 @@
 // register colliders in world.js's collider arrays.
 import * as THREE from 'three';
 import { ASSETS } from './scale.js';
-import { terrainHeight, treeColliders, farmhouseColliders, cathedralColliders, objectColliders, rebuildTreeGrid } from './world.js';
+import { terrainHeight, treeColliders, farmhouseColliders, cathedralColliders, objectColliders, artilleryColliders, rebuildTreeGrid } from './world.js';
 import { loadTreeModel } from './tree.js';
 import { loadFarmhouseModel } from './farmhouse.js';
 import { loadMgEmplacementModel } from './mg_emplacement.js';
+import { loadArtilleryEmplacementModel, ARTILLERY_TUNING } from './artillery_emplacement.js';
 import { loadFlagpoleModel } from './flagpole.js';
 import { loadCathedralModel } from './cathedral.js';
 
@@ -15,6 +16,7 @@ const loaders = {
   tree: loadTreeModel,
   farmhouse: loadFarmhouseModel,
   mg_emplacement: loadMgEmplacementModel,
+  artillery_emplacement: loadArtilleryEmplacementModel,
   flagpole: loadFlagpoleModel,
   cathedral: loadCathedralModel,
 };
@@ -44,6 +46,7 @@ export function placeObjects(scene, level, sources) {
   farmhouseColliders.length = 0;
   cathedralColliders.length = 0;
   objectColliders.length = 0;
+  artilleryColliders.length = 0;
   const placed = [];
   const instances = [];
   for (const o of level.objects) {
@@ -80,6 +83,18 @@ export function placeObjects(scene, level, sources) {
             { lx: 9.575 * scale, lz: 3.55 * scale, r: 2.9 * scale, h: 17.4 * scale },
             { lx: 9.575 * scale, lz: -3.55 * scale, r: 2.9 * scale, h: 17.4 * scale },
           ],
+        });
+      } else if (o.type === 'artillery_emplacement') {
+        // oriented box for the trail/gun footprint; length is trimmed/offset so the
+        // centre of the box sits near the model's centre of mass, not the origin.
+        artilleryColliders.push({
+          id: o.id,
+          x: o.x, z: o.z, rot: o.rotation || 0,
+          halfW: ARTILLERY_TUNING.halfWidth * scale,
+          halfD: ARTILLERY_TUNING.halfLength * scale,
+          offsetZ: ARTILLERY_TUNING.offsetZ * scale,
+          base: inst.position.y,
+          maxHeight: ARTILLERY_TUNING.maxHeight * scale,
         });
       } else {
         // MG emplacements keep movement collision but are skipped by shells in
