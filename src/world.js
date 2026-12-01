@@ -6,7 +6,7 @@
 //  - terrainHeight() includes the bridge deck override, so tanks, shells and
 //    camera all ground correctly with zero extra call-site changes
 import * as THREE from 'three';
-import { regionAt, pointInPolygon, REGION_COLORS } from './level.js';
+import { regionAt, REGION_COLORS } from './level.js';
 
 export const WORLD_SIZE = 1000;           // terrain plane size (m)
 export const HALF = WORLD_SIZE / 2;
@@ -165,45 +165,69 @@ export function buildWorld(scene, level = null) {
         flatShading: true,
       });
       for (const region of cropsRegions) {
-        // Grid-sampled overlay: keeps triangles fully inside the region so
-        // vertices follow the real terrain height instead of a flat shape.
+        // Grid cells clipped to the region polygon (Sutherland\u2013Hodgman),
+        // fan-triangulated at terrain height. Fills exactly to the polygon edge
+        // while still sampling terrain every 4 m across the interior. Regions in
+        // level.json are convex quadrilaterals; the clip is exact for convex regions.
         const pts = region.points;
+        const n = pts.length;
+        // Signed area of the polygon (x,z) — tells us which side of each edge is inside.
+        let signed = 0;
+        for (let i = 0; i < n; i++) {
+          const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % n];
+          signed += ax * bz - bx * az;
+        }
+        const keepLeft = signed > 0;
         const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
         const minX = Math.min(...xs), maxX = Math.max(...xs);
         const minZ = Math.min(...zs), maxZ = Math.max(...zs);
         const step = 4;
-        const nx = Math.max(2, Math.round((maxX - minX) / step));
-        const nz = Math.max(2, Math.round((maxZ - minZ) / step));
-        const grid = [];
-        const idxArr = [];
-        for (let j = 0; j <= nz; j++) {
-          for (let i = 0; i <= nx; i++) {
-            const x = minX + (maxX - minX) * (i / nx);
-            const z = minZ + (maxZ - minZ) * (j / nz);
-            grid.push(pointInPolygon(x, z, pts));
-          }
-        }
-        const vidx = (i, j) => (j * (nx + 1) + i);
-        // Build index map only for inside vertices
-        const indexMap = new Map();
-        let w = 0;
-        for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-          if (grid[vidx(i, j)]) indexMap.set(vidx(i, j), w++);
-        }
+        const nx = Math.max(1, Math.round((maxX - minX) / step));
+        const nz = Math.max(1, Math.round((maxZ - minZ) / step));
         const verts = [];
-        // rebuild verts only for inside vertices
-        for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-          if (!grid[vidx(i, j)]) continue;
-          const x = minX + (maxX - minX) * (i / nx);
-          const z = minZ + (maxZ - minZ) * (j / nz);
-          verts.push(x, terrainHeight(x, z) + 0.09, z);
-        }
+        const idxArr = [];
+        const clipCell = (cell) => {
+          let poly = cell;
+          for (let i = 0; i < n; i++) {
+            const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % n];
+            const dx = bx - ax, dz = bz - az;
+            const side = (x, z) => {
+              const v = dx * (z - az) - dz * (x - ax);
+              return keepLeft ? v >= 0 : v <= 0;
+            };
+            const out = [];
+            for (let j = 0; j < poly.length; j++) {
+              const [px, pz] = poly[j];
+              const [qx, qz] = poly[(j + 1) % poly.length];
+              const pin = side(px, pz), qin = side(qx, qz);
+              if (pin) out.push([px, pz]);
+              if (pin !== qin) {
+                const denom = dx * (qz - pz) - dz * (qx - px);
+                if (Math.abs(denom) > 1e-12) {
+                  const t = (dz * (px - ax) - dx * (pz - az)) / denom;
+                  out.push([px + (qx - px) * t, pz + (qz - pz) * t]);
+                }
+              }
+            }
+            poly = out;
+            if (poly.length < 3) return [];
+          }
+          return poly;
+        };
         for (let j = 0; j < nz; j++) {
           for (let i = 0; i < nx; i++) {
-            const a = vidx(i, j), b = vidx(i + 1, j), c = vidx(i + 1, j + 1), d = vidx(i, j + 1);
-            if (grid[a] && grid[b] && grid[c] && grid[d]) {
-              const ia = indexMap.get(a), ib = indexMap.get(b), ic = indexMap.get(c), id = indexMap.get(d);
-              idxArr.push(ia, ic, ib, ia, id, ic);
+            const x0 = minX + (maxX - minX) * (i / nx);
+            const x1 = minX + (maxX - minX) * ((i + 1) / nx);
+            const z0 = minZ + (maxZ - minZ) * (j / nz);
+            const z1 = minZ + (maxZ - minZ) * ((j + 1) / nz);
+            const clipped = clipCell([[x0, z0], [x1, z0], [x1, z1], [x0, z1]]);
+            if (clipped.length < 3) continue;
+            const base = verts.length / 3;
+            for (const [vx, vz] of clipped) {
+              verts.push(vx, terrainHeight(vx, vz) + 0.09, vz);
+            }
+            for (let k = 1; k < clipped.length - 1; k++) {
+              idxArr.push(base, base + k, base + k + 1);
             }
           }
         }
@@ -217,6 +241,16 @@ export function buildWorld(scene, level = null) {
         }
         g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
         g.computeVertexNormals();
+        const nrm = g.getAttribute('normal');
+        if (nrm.getY(0) < 0) {
+          const idx = g.getIndex();
+          const arr = idx.array;
+          for (let i = 0; i < arr.length; i += 3) {
+            const tmp = arr[i + 1]; arr[i + 1] = arr[i + 2]; arr[i + 2] = tmp;
+          }
+          idx.needsUpdate = true;
+          g.computeVertexNormals();
+        }
         const mesh = new THREE.Mesh(g, cropsMat);
         mesh.receiveShadow = true;
         scene.add(mesh);

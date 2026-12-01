@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — crops ground overlay: exact polygon fill + terrain-conforming
+
+- **src/world.js** — crops overlay rebuilt. Previously it dropped any cell with an outside corner, so the tilled-soil texture stopped up to one 4 m cell short of the polygon edge (grass showing at borders); a boundary-only earcut triangulation was tried first and caused large flat interior triangles that sliced through terrain (dips and bulges). Now each 4 m cell is clipped to the region polygon (Sutherland–Hodgman, both polygon windings — exact for the convex-quad regions level.json uses) and fan-triangulated, with vertices at `terrainHeight(x, z) + 0.09` and UVs at 1 repeat per 7 m. Overlay reaches the polygon edge with 4 m interior height sampling; normals auto-flip to stay up-facing.
+- **README.md** crops section and **AGENTS.md** world.js line updated to match.
+
+
 ## 2026-11-30 — Pause menu redesign + music default 40%
 
 - **index.html** — Pause overlay restructured: AUDIO and GRAPHICS section labels (GRAPHICS separated by a top divider); slider rows wrap control + value badge in a `.control-wrap`; music volume default changed 70% → 40%.
