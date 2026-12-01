@@ -41,7 +41,7 @@ const music = new Audio('/audio/combat-theme.mp3');
 music.loop = true;
 function clamp01(v) { return Math.min(1, Math.max(0, v)); }
 const savedMaster = parseFloat(localStorage.getItem('iv-master-volume') ?? '1') || 0;
-const savedMusic = parseFloat(localStorage.getItem('iv-music-volume') ?? '0.7') || 0;
+const savedMusic = parseFloat(localStorage.getItem('iv-music-volume') ?? '0.4') || 0;
 const savedEffects = parseFloat(localStorage.getItem('iv-effects-volume') ?? '0.9') || 0;
 setMasterVolume(savedMaster);
 setEffectsVolume(savedEffects);

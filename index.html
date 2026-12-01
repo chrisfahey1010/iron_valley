@@ -54,21 +54,20 @@
     <div id="pause-overlay" class="overlay hidden">
       <div class="panel">
         <h1>PAUSED</h1>
+        <div class="section-label" style="margin-top:.75rem">AUDIO</div>
         <div class="volume-row">
           <label for="master-slider">MASTER VOLUME</label>
-          <input id="master-slider" type="range" min="0" max="100" value="100" />
-          <span id="master-value">100%</span>
+          <div class="control-wrap"><input id="master-slider" type="range" min="0" max="100" value="100" /> <span id="master-value" class="value-badge">100%</span></div>
         </div>
         <div class="volume-row">
           <label for="effects-slider">EFFECTS VOLUME</label>
-          <input id="effects-slider" type="range" min="0" max="100" value="90" />
-          <span id="effects-value">90%</span>
+          <div class="control-wrap"><input id="effects-slider" type="range" min="0" max="100" value="90" /> <span id="effects-value" class="value-badge">90%</span></div>
         </div>
         <div class="volume-row">
           <label for="volume-slider">MUSIC VOLUME</label>
-          <input id="volume-slider" type="range" min="0" max="100" value="70" />
-          <span id="volume-value">70%</span>
+          <div class="control-wrap"><input id="volume-slider" type="range" min="0" max="100" value="40" /> <span id="volume-value" class="value-badge">40%</span></div>
         </div>
+        <div class="section-label" style="margin-top:1.25rem; border-top:1px solid rgba(255,255,255,.08); padding-top:1rem">GRAPHICS</div>
         <div class="volume-row">
           <label for="shadow-quality-select">SHADOW QUALITY</label>
           <select id="shadow-quality-select">

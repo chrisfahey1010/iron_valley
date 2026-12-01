@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Pause menu redesign + music default 40%
+
+- **index.html** — Pause overlay restructured: AUDIO and GRAPHICS section labels (GRAPHICS separated by a top divider); slider rows wrap control + value badge in a `.control-wrap`; music volume default changed 70% → 40%.
+- **src/styles.css** — Pause rows now use a fixed 11.5rem right-aligned label column + control column grid (alternating row tint, `letter-spacing`/accent value badge with tabular numbers); AUDIO/GRAPHICS labels left-aligned; dropdowns aligned in the control column.
+- **src/main.js** — music-volume fallback default changed `'0.7'` → `'0.4'` (persisted `iv-music-volume` in localStorage still wins for existing players).
+
 ## 2026-11-30 — Main menu redesign + UI scaling
 
 - **index.html** — menu card restructured: gold OBJECTIVE block listing Destroy enemy armor / Capture the town / Kill Hitler (menu-only copy; real in-game objective tracking is later work), CONTROLS section with key-badge/action grid (W/S, A/D, Mouse, LMB, RMB/Shift, R), larger START MISSION button.

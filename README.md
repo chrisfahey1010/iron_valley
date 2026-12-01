@@ -159,7 +159,7 @@ See `docs/TANK_RIG_REFERENCE.md` for the full rig/animation contract for future 
 
 ## Pause menu
 
-Pausing (Esc / losing pointer lock) freezes **all** WebAudio — tank idle/drive loops, shell fire, impacts, MG bursts — by suspending the AudioContext mid-clip, exactly as it was playing; it resumes from the same point on unpause. Music (the `HTMLAudioElement` combat theme) is the sole exception and keeps playing through the pause menu. The pause overlay itself carries no audio.
+Pausing (Esc / losing pointer lock) freezes **all** WebAudio — tank idle/drive loops, shell fire, impacts, MG bursts — by suspending the AudioContext mid-clip, exactly as it was playing; it resumes from the same point on unpause. Music (the `HTMLAudioElement` combat theme) is the sole exception and keeps playing through the pause menu. The pause overlay itself carries no audio. The settings panel is organized into AUDIO (master / effects / music — music default 40%) and GRAPHICS (shadow quality / draw distance) sections, with aligned label + control columns.
 
 ## Shadow settings
 

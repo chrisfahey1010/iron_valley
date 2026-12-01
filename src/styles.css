@@ -44,3 +44,26 @@ button:hover { filter:brightness(1.1); }
 #volume-value { min-width:2.625rem; text-align:right; color:#e8e4da; }
 select { pointer-events:auto; flex:1; min-width:10rem; background:#222; color:#e8e4da; border:1px solid rgba(255,255,255,.14); border-radius:.375rem; padding:.3125rem .5rem; font-size:.75rem; letter-spacing:.06em; }
 select:disabled { opacity:.4; cursor:not-allowed; }
+
+/* --- pause menu settings rows --- */
+#pause-overlay .volume-row {
+  display:grid;
+  grid-template-columns:11.5rem 1fr;
+  align-items:center;
+  gap:.875rem;
+  justify-content:initial;
+  margin:.5rem 0;
+  padding:.4rem .25rem;
+  border-radius:.5rem;
+  font-size:.625rem;
+  letter-spacing:.14em;
+  color:#c9c1b1;
+  text-align:left;
+}
+#pause-overlay .volume-row:nth-of-type(odd) { background:rgba(255,255,255,.03); }
+#pause-overlay .volume-row label { text-align:right; font-weight:600; white-space:nowrap; }
+#pause-overlay .control-wrap { display:flex; align-items:center; gap:.625rem; min-width:0; }
+#pause-overlay .control-wrap input[type=range] { flex:1; min-width:0; width:auto; }
+#pause-overlay .value-badge { min-width:2.5rem; text-align:right; color:var(--accent); font-weight:700; letter-spacing:.05em; font-variant-numeric:tabular-nums; }
+#pause-overlay .volume-row select { width:100%; min-width:0; }
+#pause-overlay .section-label { text-align:left; padding-left:.25rem; margin-bottom:.25rem; }
