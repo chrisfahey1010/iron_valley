@@ -17,6 +17,10 @@ Low-poly 3D tank valley (Three.js + Vite, no backend, no external assets). A 1 k
 
 Verify gameplay changes by `npm run build` and playing in the browser. Run `node --test test_cathedral.mjs test_collision.mjs` for collision checks. See the README for the Cloudflare deploy procedure.
 
+## Deployment
+
+Pushing to `main` in `chrisfahey1010/iron_valley` **automatically builds and deploys** the game to `https://ironvalley.app` (Cloudflare Workers Static Assets, via Workers Builds). Other branches do not deploy. A push IS the deploy — do not say a change is "not deployed" or require a manual deploy step. Check **Workers & Pages → iron-valley → Deployments** in Cloudflare to see build/deploy status (version tag = git SHA), and README.md for the full deploy procedure. Do not push to main without the user's explicit go-ahead.
+
 ## Module map (`src/`)
 
 - `clouds.js` — sky dome: gradient + raymarched volumetric clouds (4-octave fBm, domain-warped, anisotropic horizontal stretch, height-aware lighting, slow time drift). Dome follows the camera each frame; world-anchored noise so clouds don't move with the camera. `iv-no-sky=1` localStorage disables the dome. Keep coverage roughly ~25–30% (density smoothstep thresholds) — don't crank up density without re-checking coverage.
