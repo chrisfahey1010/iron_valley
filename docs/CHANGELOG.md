@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Main menu redesign + UI scaling
+
+- **index.html** — menu card restructured: gold OBJECTIVE block listing Destroy enemy armor / Capture the town / Kill Hitler (menu-only copy; real in-game objective tracking is later work), CONTROLS section with key-badge/action grid (W/S, A/D, Mouse, LMB, RMB/Shift, R), larger START MISSION button.
+- **src/styles.css** — full rewrite to rem units; added objective/controls section styling; `.panel` max-height + overflow guard; health panel + menu panel use `zoom: 0.8` (30% smaller than the 1.5x-at-1080p base).
+- **src/main.js** — `updateUIScale()` on resize: root font-size = 16px × max(0.7, (vh/1080) × 1.5), so the whole UI scales uniformly; 1.5x at 1080p.
+- README/AGENTS: menu copy and scaling behavior documented.
+
 ## 2026-11-29 — Cathedral level-object asset (Blender + full game wiring)
 
 - **assets_src/cathedral/build.py** (new) — Low-poly Gothic cathedral: ~24 m footprint (x centered at origin), nave + semicircular apse + slate roof + twin towers (~16 m shaft + 3 m spires), gable, rose windows, pilasters, cornices; origin at ground level, exported 1 game unit = 1 m. Output: `public/models/cathedral.glb` + editable `cathedral.blend`; `render_preview.py` + `preview.png` for headless preview.

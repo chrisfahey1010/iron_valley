@@ -28,13 +28,24 @@
     <div id="menu-overlay" class="overlay">
       <div class="panel">
         <h1>IRON VALLEY</h1>
-        <p>Destroy all enemy armor in the valley.</p>
-        <div class="controls-list">
-          <div><b>W / S</b> drive forward / reverse</div>
-          <div><b>A / D</b> steer hull left / right</div>
-          <div><b>Mouse</b> aim turret &amp; camera</div>
-          <div><b>Left click</b> fire &nbsp; <b>R</b> restart</div>
-          <div><b>Right click / Shift</b> toggle zoom</div>
+        <div class="objective-block">
+          <div class="section-label">OBJECTIVE</div>
+          <ul class="objectives-list">
+            <li>Destroy enemy armor</li>
+            <li>Capture the town</li>
+            <li>Kill Hitler</li>
+          </ul>
+        </div>
+        <div class="controls-block">
+          <div class="section-label">CONTROLS</div>
+          <div class="controls-grid">
+            <span class="key">W / S</span><span>Drive forward / reverse</span>
+            <span class="key">A / D</span><span>Steer hull left / right</span>
+            <span class="key">Mouse</span><span>Aim turret &amp; camera</span>
+            <span class="key">Left click</span><span>Fire</span>
+            <span class="key">Right click / Shift</span><span>Toggle zoom</span>
+            <span class="key">R</span><span>Restart</span>
+          </div>
         </div>
         <button id="start-btn">START MISSION</button>
         <p class="small">Clicking start captures the mouse. Press <b>Esc</b> to release it, click again to re-capture.</p>

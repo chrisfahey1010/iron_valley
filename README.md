@@ -50,6 +50,10 @@ Then add the **proxied** `A` record for `www` to the reserved placeholder `192.0
 
 Once DNS and TLS are active, confirm the game loads at the apex, `/editor.html` returns `404`, and `https://www.ironvalley.app/level.json?check=1` returns a `301` to `https://ironvalley.app/level.json?check=1`.
 
+## UI scaling & menu
+
+All UI is rem-based off a root font-size set in `main.js` (`updateUIScale()`): `16px × max(0.7, (window.innerHeight / 1080) × 1.5)` — i.e. 1.5x at 1080p, scaling uniformly from there. The menu card and hull/reload panel additionally use `zoom: 0.8`. The menu card shows the mission objectives (Destroy enemy armor / Capture the town / Kill Hitler — menu copy only, not yet tracked in-game) and a key-badge controls grid. In-game top banner still reads DESTROY ALL ENEMY ARMOR.
+
 ## Controls
 
 | Input | Action |

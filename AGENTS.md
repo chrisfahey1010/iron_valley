@@ -37,7 +37,7 @@ Verify gameplay changes by `npm run build` and playing in the browser. Run `node
 - `tank.js` — tank rig (hull → turret yaw → barrel pitch → muzzle), grounding, damage
 - `docs/TANK_RIG_REFERENCE.md` — full rig/animation contract for future Blender-built tanks
 - `shells.js` — gravity projectiles (500 m/s, 9.81 m/s² default; `Shell` accepts `opts` for bullets: smaller radius, orange color, lower gravity, fewer trail points, longer life), segmented collision, trail, impact FX, trajectory prediction
-- `styles.css` — HUD, cues, overlays
+- `styles.css` — HUD, cues, overlays. All sizes in rem off the root font-size (see main.js `updateUIScale()`): 16px × max(0.7, (vh/1080) × 1.5), 1.5x at 1080p. Menu card and health panel additionally use zoom: 0.8
 
 ## Conventions
 

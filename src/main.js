@@ -817,11 +817,18 @@ function loop(t) {
   }
 }
 
+function updateUIScale() {
+  // 1.0 = current design at 720p; 1.5 at 1080p; scales uniformly from there
+  const scale = Math.max(0.7, (innerHeight / 1080) * 1.5);
+  document.documentElement.style.fontSize = (16 * scale) + 'px';
+}
+
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  updateUIScale();
 }
 window.addEventListener('resize', resize);
 resize();
