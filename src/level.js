@@ -111,6 +111,7 @@ export function validateLevel(raw) {
         x: o.x, z: o.z,
         rotation: Number(o.rotation) || 0,
         scale: Number(o.scale) > 0 ? Number(o.scale) : 1,
+        ...(o.type === 'artillery_emplacement' && Number.isFinite(Number(o.firstDelay)) && Number(o.firstDelay) > 0 ? { firstDelay: Number(o.firstDelay) } : {}),
       });
     }
   }

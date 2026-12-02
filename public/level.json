@@ -798,9 +798,9 @@
         "heading": 3.141592653589793
       },
       {
-        "x": 421.92176475332417,
-        "z": -103.61168329724832,
-        "heading": 4.71238898038469
+        "x": 305.0002371373349,
+        "z": -101.50498910596923,
+        "heading": 3.141592653589793
       },
       {
         "x": 399.6193780255495,
@@ -22721,28 +22721,13 @@
       "scale": 1
     },
     {
-      "id": "artillery_emplacement-593",
-      "type": "artillery_emplacement",
-      "x": -4.316277756436634,
-      "z": -170.13639166292435,
-      "rotation": 3.141592653589793,
-      "scale": 1
-    },
-    {
       "id": "artillery_emplacement-595",
       "type": "artillery_emplacement",
       "x": 179.75876032856394,
       "z": -73.44457306843972,
       "rotation": 3.141592653589793,
-      "scale": 1
-    },
-    {
-      "id": "artillery_emplacement-596",
-      "type": "artillery_emplacement",
-      "x": 164.30966959251728,
-      "z": -162.6279604992544,
-      "rotation": 3.141592653589793,
-      "scale": 1
+      "scale": 1,
+      "firstDelay": 9
     },
     {
       "id": "mg_emplacement-597",
@@ -22767,6 +22752,24 @@
       "z": -185.68566058638683,
       "rotation": 5.497787143782138,
       "scale": 1
+    },
+    {
+      "id": "artillery_emplacement-605",
+      "type": "artillery_emplacement",
+      "x": -14.24013584860009,
+      "z": -163.81116732264607,
+      "rotation": 3.141592653589793,
+      "scale": 1,
+      "firstDelay": 8
+    },
+    {
+      "id": "artillery_emplacement-606",
+      "type": "artillery_emplacement",
+      "x": 159.35915640084798,
+      "z": -159.5547923813286,
+      "rotation": 3.141592653589793,
+      "scale": 1,
+      "firstDelay": 8.5
     }
   ],
   "menuCamera": {

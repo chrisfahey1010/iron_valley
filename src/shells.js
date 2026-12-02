@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { terrainHeight, treeColliders, treesNear, farmhouseColliders, cathedralColliders, objectColliders, artilleryColliders, deadTankColliders, WORLD_SIZE } from './world.js';
 
 const _mgTmp = new THREE.Vector3();
+const _upVec = new THREE.Vector3(0, 1, 0);
 
 function logImpact(o){ if (typeof window!=='undefined' && window.__iv) { if (!Array.isArray(window.__iv.impacts)) window.__iv.impacts=[]; window.__iv.impacts.push(o); } }
 
@@ -128,6 +129,7 @@ export class Shell {
     this.scene = scene;
     this.owner = owner;
     this.bullet = opts.bullet ?? false;
+    this.visual = opts.visual ?? false; // cosmetic artillery shells: no damage, ignore units
     this.gravity = opts.gravity ?? GRAVITY;
     this.pos = origin.clone();
     this.vel = vel.clone();
@@ -141,11 +143,26 @@ export class Shell {
     this.trailMax = opts.trailPoints ?? 24;
     this.trailPositions = new Float32Array(this.trailMax * 3);
     this.trailCount = 0;
-    const tg = new THREE.BufferGeometry();
-    tg.setAttribute('position', new THREE.BufferAttribute(this.trailPositions, 3));
-    this.trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: opts.trailColor ?? 0xffc94d, transparent: true, opacity: opts.trailOpacity ?? 0.7 }));
-    this.trail.frustumCulled = false;
-    scene.add(this.trail);
+    if (this.trailMax > 0) {
+      const tg = new THREE.BufferGeometry();
+      tg.setAttribute('position', new THREE.BufferAttribute(this.trailPositions, 3));
+      this.trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: opts.trailColor ?? 0xffc94d, transparent: true, opacity: opts.trailOpacity ?? 0.7 }));
+      this.trail.frustumCulled = false;
+      scene.add(this.trail);
+    } else {
+      this.trail = null;
+    }
+    // streak: thin additive cone trailing behind the shell (subtle visual streak)
+    this.streak = null;
+    if (opts.streak) {
+      const len = opts.streakLength ?? 6;
+      const geo = new THREE.CylinderGeometry(0.02, 0.10, len, 5, 1, true);
+      geo.translate(0, -len / 2, 0); // pivot at the shell head
+      const mat = new THREE.MeshBasicMaterial({ color: opts.streakColor ?? 0xffd28a, transparent: true, opacity: opts.streakOpacity ?? 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      this.streak = new THREE.Mesh(geo, mat);
+      this.streak.frustumCulled = false;
+      scene.add(this.streak);
+    }
   }
 
   step(dt, tanks, mgas = [], artilleries = []) {
@@ -189,7 +206,7 @@ export class Shell {
         return { consumed: true, reason: 'tree', impactPoint: q };
       }
       // dead tank wrecks (no damage, tank-style impact)
-      for (const w of deadTankColliders) {
+      if (!this.visual) for (const w of deadTankColliders) {
         const base = terrainHeight(w.x, w.z);
         const c = new THREE.Vector3(w.x, base + 1.2, w.z);
         if (q.distanceTo(c) < w.r + 0.5) {
@@ -199,7 +216,7 @@ export class Shell {
         }
       }
       // artillery emplacements (live or dead — solid; a dead unit just takes nothing)
-      if (!this.bullet) {
+      if (!this.bullet && !this.visual) {
         for (const a of artilleries) {
           if (!a || !a.collider) continue;
           if (artilleryHitBox(q, a.collider)) {
@@ -210,7 +227,7 @@ export class Shell {
         }
       }
       // tanks (exclude owner; wrecks handled above)
-      for (const tank of tanks) {
+      if (!this.visual) for (const tank of tanks) {
         if (tank === this.owner || !tank.alive) continue;
         const tc = new THREE.Vector3(tank.pos.x, tank.pos.y + 1.2, tank.pos.z);
         if (q.distanceTo(tc) < 1.9) {
@@ -220,7 +237,7 @@ export class Shell {
         }
       }
       // MG emplacements: tank-fired shells only (bullets never trigger this)
-      if (mgas && !this.bullet) {
+      if (mgas && !this.bullet && !this.visual) {
         for (const mg of mgas) {
           if (!mg || !mg.turret) continue;
           // turret hit — even with sandbags up (barrel pokes above them)
@@ -252,6 +269,15 @@ export class Shell {
     }
     this.pos.copy(next);
     this.mesh.position.copy(this.pos);
+    if (this.streak) {
+      const speed = this.vel.length();
+      if (speed > 0.001) {
+        this.streak.position.copy(this.pos);
+        this.streak.quaternion.setFromUnitVectors(_upVec, this.vel.clone().normalize());
+      } else {
+        this.streak.visible = false;
+      }
+    }
     // trail
     if (this.trailCount < this.trailMax) {
       this.trailPositions[this.trailCount * 3] = this.pos.x;
@@ -269,8 +295,10 @@ export class Shell {
       this.trailPositions[last + 1] = this.pos.y;
       this.trailPositions[last + 2] = this.pos.z;
     }
-    this.trail.geometry.setDrawRange(0, this.trailCount);
-    this.trail.geometry.attributes.position.needsUpdate = true;
+    if (this.trail) {
+      this.trail.geometry.setDrawRange(0, this.trailCount);
+      this.trail.geometry.attributes.position.needsUpdate = true;
+    }
     return { consumed: false };
   }
 
@@ -294,8 +322,9 @@ export class Shell {
   }
 
   dispose() {
-    this.scene.remove(this.mesh); this.scene.remove(this.trail);
+    this.scene.remove(this.mesh); if (this.trail) this.scene.remove(this.trail); if (this.streak) this.scene.remove(this.streak);
     this.mesh.geometry.dispose(); this.mesh.material.dispose();
-    this.trail.geometry.dispose(); this.trail.material.dispose();
+    if (this.trail) { this.trail.geometry.dispose(); this.trail.material.dispose(); }
+    if (this.streak) { this.streak.geometry.dispose(); this.streak.material.dispose(); }
   }
 }

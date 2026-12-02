@@ -88,6 +88,17 @@ export async function playShellFireAt(worldPos, listenerPos) {
   }
 }
 
+// Artillery fires the same tank shell-fire one-shot, 50% louder.
+export async function playArtilleryFireAt(worldPos, listenerPos) {
+  try {
+    const buffer = await ensureBuffer('/audio/shell-fire.mp3');
+    if (!buffer) return;
+    scheduleAt(buffer, worldPos, listenerPos, SFX_VOLUME * 1.5);
+  } catch (err) {
+    console.warn('artillery fire sfx failed', err);
+  }
+}
+
 export async function playMgBurstAt(worldPos, listenerPos) {
   try {
     const buffer = await ensureBuffer(MG_BURST_URL);

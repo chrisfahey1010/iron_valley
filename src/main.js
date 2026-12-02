@@ -10,14 +10,14 @@ import { wind } from './wind.js';
 import { MgEmplacement, MG_TUNING } from './mg_emplacement.js';
 import { ArtilleryEmplacement, ARTILLERY_TUNING } from './artillery_emplacement.js';
 import { artilleryColliders } from './world.js';
-import { ObjectiveTracker, OBJECTIVES } from './objectives.js';
+import { ObjectiveTracker, buildObjectives } from './objectives.js';
 import { ObjectiveMarkers } from './objective_markers.js';
 import { Tank, loadTankModels } from './tank.js';
 import { createGrass } from './grass.js';
 import { TIERS, TIER_NAMES, loadPreferredTier, detectTier, applyTier } from './graphics.js';
 import { createBarley } from './barley.js';
 import { Shell, predictPath, SHELL_SPEED, GRAVITY } from './shells.js';
-import { playShellFireAt, playImpactAt, unlockAudio, playMgBurstAt, getMasterVolume, setMasterVolume, getEffectsVolume, setEffectsVolume, ensureTankSfxOnCreate, updateTankSfx, disposeTankSfx, tankSfxDebug, suspendAudio, resumeAudio } from './audio.js';
+import { playShellFireAt, playImpactAt, unlockAudio, playMgBurstAt, playArtilleryFireAt, getMasterVolume, setMasterVolume, getEffectsVolume, setEffectsVolume, ensureTankSfxOnCreate, updateTankSfx, disposeTankSfx, tankSfxDebug, suspendAudio, resumeAudio } from './audio.js';
 
 // ---------- tunables ----------
 const TUNING = {
@@ -65,12 +65,13 @@ let trackerVictoryTimer = null;
 function onObjectiveEvent(kind, { objective }) {
   if (kind === 'complete') {
     showToast(`Objective complete: ${objective.name}`);
-    if (objective === OBJECTIVES[OBJECTIVES.length - 1]) {
+    const list = tracker ? tracker.objectives : [];
+    if (objective === list[list.length - 1]) {
       // final objective: delay victory overlay so the completion toast is seen
       clearTimeout(trackerVictoryTimer);
       trackerVictoryTimer = setTimeout(() => endMatch(true), 3000);
     } else {
-      toastTimer = setTimeout(() => showToast(`New objective: ${OBJECTIVES[tracker.index].name}`), 2600);
+      toastTimer = setTimeout(() => showToast(`New objective: ${tracker.objectives[tracker.index].name}`), 2600);
     }
   } else if (kind === 'new') {
     // (toast already scheduled above when the previous objective completes)
@@ -79,7 +80,7 @@ function onObjectiveEvent(kind, { objective }) {
   }
 }
 function initTracker() {
-  tracker = new ObjectiveTracker(onObjectiveEvent);
+  tracker = new ObjectiveTracker(onObjectiveEvent, buildObjectives(level));
 }
 
 // ---------- music / pause ----------
@@ -473,6 +474,24 @@ function tryFire(tank) {
   playShellFireAt(_muzzle.clone(), camera.position);
 }
 
+// Artillery shell: pure visual — flies from the barrel, puffs on terrain, never deals damage.
+function onArtilleryFire(art, muzzle, dir) {
+  const vel = dir.clone().multiplyScalar(ARTILLERY_TUNING.shellSpeed);
+  const shell = new Shell(scene, muzzle.clone(), vel, art, {
+    visual: true,
+    radius: 0.32,
+    color: 0xffd28a,
+    trailPoints: 0,
+    streak: true,
+    streakLength: 7,
+    streakColor: 0xffd9a0,
+    streakOpacity: 0.45,
+    life: 9.0,
+  });
+  shells.push(shell);
+  playArtilleryFireAt(muzzle.clone(), camera.position);
+}
+
 // MG emplacement bullet: no damage, collides like any other projectile.
 function onMgFire(mg, muzzle, dir) {
   const vel = dir.clone().multiplyScalar(MG_TUNING.speed);
@@ -720,6 +739,11 @@ function update(dt) {
     mg.update(dt, player, (targetPos) => hasClearShot(mg, targetPos));
   }
 
+  // Artillery emplacements (visual 8 rpm shell fire)
+  for (const a of artillery) {
+    a.update(dt);
+  }
+
   // flagpoles (enemy flag lowers when the player is within range, then USA raises)
   for (const fp of flagpoles) {
     fp.update(dt, player ? player.pos : null);
@@ -729,13 +753,13 @@ function update(dt) {
   for (let i = shells.length - 1; i >= 0; i--) {
     const r = shells[i].step(dt, [player, ...enemies], mgas, artillery);
     if (r.consumed) {
-      if (!shells[i].bullet && r.reason === 'tank' && r.target) {
+      if (!shells[i].bullet && !shells[i].visual && r.reason === 'tank' && r.target) {
         const dmg = shells[i].owner.isPlayer ? TUNING.shellPlayerDamage : TUNING.enemy.damage;
         r.target.damage(dmg);
       }
       // MG emplacement interactions (tank-fired shells only)
       let splashKill = false;
-      if (!shells[i].bullet) {
+      if (!shells[i].bullet && !shells[i].visual) {
         if (r.reason === 'artillery' && r.target) {
           // Direct hit: damage the emplacement, but never resurrect it after it's dead.
           if (r.target.armed) r.target.hit();
@@ -947,7 +971,7 @@ async function init() {
     mgas = mgInstances.map(i => new MgEmplacement(scene, i.def, i.instance, onMgFire, (muzzlePos) => playMgBurstAt(muzzlePos, camera.position)));
     if (mgas.length) console.log(`placed ${mgas.length} MG emplacements`);
     const artInstances = placed.filter(i => i.def.type === 'artillery_emplacement');
-    artillery = artInstances.map(i => new ArtilleryEmplacement(scene, i.def, i.instance));
+    artillery = artInstances.map(i => new ArtilleryEmplacement(scene, i.def, i.instance, onArtilleryFire));
     for (const a of artillery) a.collider = artilleryColliders.find(c => c.id === a.def.id) || null;
     if (artillery.length) console.log(`placed ${artillery.length} artillery emplacements`);
     const fpInstances = placed.filter(i => i.def.type === 'flagpole');

@@ -595,6 +595,13 @@ function renderProperties() {
     mkField('Z', input('number', o.z, v => { pushHistory(); o.z = parseFloat(v) || 0; draw(); }, 0.1));
     mkDegreeField('Rotation (°)', () => o.rotation ?? 0, rad => { o.rotation = rad; });
     mkField('Scale', input('number', o.scale ?? 1, v => { pushHistory(); o.scale = Math.max(0.1, parseFloat(v) || 1); draw(); }, 0.05));
+    if (o.type === 'artillery_emplacement') {
+      mkField('First shot delay (s)', input('number', o.firstDelay ?? 0, v => { pushHistory(); const d = parseFloat(v); o.firstDelay = (isNaN(d) || d < 0) ? 0 : d; draw(); }, 0.5));
+      const note = document.createElement('div');
+      note.className = 'empty-note';
+      note.textContent = 'Seconds before this emplacement fires its first shot (then every 7.5 s). Stagger these for SFX.';
+      propertiesEl.appendChild(note);
+    }
     const del = document.createElement('button');
     del.textContent = 'Delete object';
     del.addEventListener('click', () => { pushHistory(); level.objects.splice(selected.index, 1); selected = null; draw(); renderProperties(); });

@@ -4,16 +4,31 @@
 //   { kind:'complete', objective }  — active objective just completed
 //   { kind:'new',      objective }  — a fresh objective is now active
 //   { kind:'all-complete' }         — the final objective completed
-export const OBJECTIVES = [
+// The artillery objective's target ids are derived from the level at mission start
+// (see initTracker in main.js) — artillery is deleted/recreated in the editor,
+// so the ids must not be baked in here.
+export const STATIC_OBJECTIVES = [
   { id: 'capture-crossroads', name: 'Capture the crossroads', kind: 'flagpole', targetId: 'flagpole-1' },
-  { id: 'destroy-artillery', name: 'Destroy enemy artillery', kind: 'artillery',
-    targetIds: ['artillery_emplacement-593', 'artillery_emplacement-596', 'artillery_emplacement-595'] },
+  { id: 'destroy-artillery', name: 'Destroy enemy artillery', kind: 'artillery', targetIds: [] },
   { id: 'capture-town', name: 'Capture the town', kind: 'flagpole', targetId: 'flagpole-573' },
 ];
 
+export function buildObjectives(level) {
+  const artilleryIds = (level?.objects || [])
+    .filter(o => o && o.type === 'artillery_emplacement' && o.id)
+    .map(o => o.id);
+  return STATIC_OBJECTIVES
+    .filter(o => o.kind !== 'artillery' || artilleryIds.length > 0)
+    .map(o => o.kind === 'artillery' ? { ...o, targetIds: artilleryIds } : { ...o });
+}
+
+// Legacy static list (flagpoles only; artillery targetIds intentionally empty).
+export const OBJECTIVES = STATIC_OBJECTIVES;
+
 export class ObjectiveTracker {
-  constructor(onEvent) {
+  constructor(onEvent, objectives) {
     this.onEvent = onEvent || (() => {});
+    this.objectives = Array.isArray(objectives) && objectives.length ? objectives : OBJECTIVES;
     this.index = 0;
     this.done = false;
     this.reset();
@@ -42,7 +57,7 @@ export class ObjectiveTracker {
   // Label for the HUD (the active objective; includes the count for artillery).
   label(flagpoles, artillery) {
     if (this.done) return 'All objectives complete';
-    const obj = OBJECTIVES[this.index];
+    const obj = this.objectives[this.index];
     if (obj.kind === 'artillery') {
       const n = obj.targetIds.filter(id => {
         const a = artillery.find(x => x.def && x.def.id === id);
@@ -54,20 +69,20 @@ export class ObjectiveTracker {
   }
 
   currentObjective() {
-    return this.done ? null : OBJECTIVES[this.index];
+    return this.done ? null : this.objectives[this.index];
   }
 
   update(flagpoles, artillery) {
     if (this.done) return;
-    const obj = OBJECTIVES[this.index];
+    const obj = this.objectives[this.index];
     if (!this._isObjectiveComplete(obj, flagpoles, artillery)) return;
     this.onEvent('complete', { objective: obj });
     this.index += 1;
-    if (this.index >= OBJECTIVES.length) {
+    if (this.index >= this.objectives.length) {
       this.done = true;
       this.onEvent('all-complete', { objective: obj });
     } else {
-      this.onEvent('new', { objective: OBJECTIVES[this.index] });
+      this.onEvent('new', { objective: this.objectives[this.index] });
     }
   }
 }
