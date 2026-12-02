@@ -4,3 +4,4 @@ dist-release/
 .wrangler/
 assets_src/tree/tree.blend1
 assets_src/flagpole/flagpole.blend1
+assets_src/**/preview*.png
