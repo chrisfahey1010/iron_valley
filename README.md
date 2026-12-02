@@ -105,7 +105,7 @@ Enemies engage at up to 150 m: they fire only when within range, roughly aimed, 
 - `src/audio.js` — positional shell-fire, impact and MG-burst SFX (speed-of-sound delay + distance attenuation); MG burst plays once per burst at burst start (first bullet), constant loudness; impact kind derived from shell-impact reason, variant picked randomly per impact. Tank engine SFX: one idle source + one drive source per tank (both looped, crossfaded by speed: player crossfades idle→drive on `|speed| > 0.3` with an RPM pitch ramp (`0.72 → 1.0` playback rate); enemies never rev — they always emit the quiet idle layer, even while driving, to avoid a swarm-of-bees crowd of revving engines. Dead tanks fade both layers to zero. Position-attenuated like shell impacts; dead-tank listener silent. `suspendAudio()`/`resumeAudio()` pause/resume the whole WebAudio graph (used by the pause menu)
 - `src/styles.css` — HUD, cues, overlays
 
-Tuning values (player/enemy speed, damage, reloads) live in the `TUNING` block at the top of `src/main.js`. Per-vehicle stats (turret/barrel rate, hull steering rate, pitch limits) live in `src/tank_stats.js`.
+Tuning values (player/enemy speed, damage, reloads, and the 350 m enemy wake range `enemyWakeRange` — beyond it enemies sleep: parked, no steering/tracking/firing; they wake once the player is within range) live in the `TUNING` block at the top of `src/main.js`. Per-vehicle stats (turret/barrel rate, hull steering rate, pitch limits) live in `src/tank_stats.js`.
 
 ## World scale (meters)
 
