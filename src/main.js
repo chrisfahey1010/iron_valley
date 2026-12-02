@@ -10,6 +10,7 @@ import { wind } from './wind.js';
 import { MgEmplacement, MG_TUNING } from './mg_emplacement.js';
 import { ArtilleryEmplacement, ARTILLERY_TUNING } from './artillery_emplacement.js';
 import { artilleryColliders } from './world.js';
+import { ObjectiveTracker, OBJECTIVES } from './objectives.js';
 import { Tank, loadTankModels } from './tank.js';
 import { createGrass } from './grass.js';
 import { createBarley } from './barley.js';
@@ -37,6 +38,44 @@ const aimIndicator = $('aim-indicator');
 const intentIndicator = $('intent-indicator');
 const impactMarker = $('impact-marker');
 const pauseOverlay = $('pause-overlay');
+const toastEl = $('objective-toast');
+
+let toastTimer = null, toastHideTimer = null;
+function showToast(text) {
+  if (!toastEl) return;
+  clearTimeout(toastTimer); clearTimeout(toastHideTimer);
+  toastEl.textContent = text;
+  toastEl.classList.add('show');
+  toastHideTimer = setTimeout(() => toastEl.classList.remove('show'), 4000);
+}
+function clearToast() {
+  clearTimeout(toastTimer); clearTimeout(toastHideTimer);
+  toastTimer = null; toastHideTimer = null;
+  if (toastEl) { toastEl.classList.remove('show'); toastEl.textContent = ''; }
+}
+
+// Objective state (sequential; only the active objective is shown)
+let tracker = null;
+let trackerVictoryTimer = null;
+function onObjectiveEvent(kind, { objective }) {
+  if (kind === 'complete') {
+    showToast(`Objective complete: ${objective.name}`);
+    if (objective === OBJECTIVES[OBJECTIVES.length - 1]) {
+      // final objective: delay victory overlay so the completion toast is seen
+      clearTimeout(trackerVictoryTimer);
+      trackerVictoryTimer = setTimeout(() => endMatch(true), 3000);
+    } else {
+      toastTimer = setTimeout(() => showToast(`New objective: ${OBJECTIVES[tracker.index].name}`), 2600);
+    }
+  } else if (kind === 'new') {
+    // (toast already scheduled above when the previous objective completes)
+  } else if (kind === 'all-complete') {
+    // victory path handled via the completion toast timer
+  }
+}
+function initTracker() {
+  tracker = new ObjectiveTracker(onObjectiveEvent);
+}
 
 // ---------- music / pause ----------
 const music = new Audio('/audio/combat-theme.mp3');
@@ -315,6 +354,9 @@ function resetMatch() {
       if (title) title.textContent = 'RESTART FAILED — click START MISSION';
     }
     endOverlay.classList.add('hidden');
+    clearTimeout(trackerVictoryTimer);
+    clearToast();
+    initTracker();
     lastTime = 0;
     try { updateHUD(); } catch {}
     return;
@@ -327,6 +369,9 @@ function resetMatch() {
   for (const mg of mgas) mg.reset();
   for (const a of artillery) a.reset();
   for (const fp of flagpoles) fp.reset();
+  clearTimeout(trackerVictoryTimer);
+  clearToast();
+  initTracker();
   startTime = performance.now();
   lastTime = 0;
   try { updateHUD(); } catch (err) { console.error('updateHUD failed', err); }
@@ -470,7 +515,7 @@ function getGreenAimPoint() {
 
 // ---------- HUD ----------
 function updateHUD() {
-  $('enemies-left-count').textContent = String(enemies.filter(e => e.alive).length);
+  $('objective').textContent = 'Objective: ' + (tracker ? tracker.label(flagpoles, artillery) : 'Loading…');
   $('health-bar').style.width = `${player ? (player.hp / player.maxHp) * 100 : 0}%`;
   const r = player && player.alive ? (1 - Math.min(1, player.reload / TUNING.playerReload)) * 100 : 0;
   $('reload-bar').style.width = `${r}%`;
@@ -734,11 +779,12 @@ function update(dt) {
   // camera
   updateCamera(dt);
 
+  // objectives
+  if (tracker) tracker.update(flagpoles, artillery);
+
   // win/lose
   if (player.alive === false) {
     endMatch(false);
-  } else if (enemies.every(e => !e.alive)) {
-    endMatch(true);
   }
 
   updateHUD();
@@ -794,7 +840,7 @@ function endMatch(victory) {
   if (state !== 'playing') return;
   state = victory ? 'victory' : 'defeat';
   $('end-title').textContent = victory ? 'VICTORY' : 'DEFEAT';
-  $('end-subtitle').textContent = victory ? 'All enemy armor destroyed.' : 'Your tank was destroyed.';
+  $('end-subtitle').textContent = victory ? 'All objectives complete.' : 'Your tank was destroyed.';
   endOverlay.classList.remove('hidden');
   if (document.pointerLockElement) document.exitPointerLock();
 }
@@ -887,4 +933,4 @@ async function init() {
 }
 init();
 
-window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };
+window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get flagpoles(){return flagpoles}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };

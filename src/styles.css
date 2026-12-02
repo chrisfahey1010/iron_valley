@@ -6,7 +6,6 @@ html,body { margin:0; height:100%; overflow:hidden; background:#0b0e11; font-fam
 #hud { position:absolute; inset:0; pointer-events:none; }
 #hud-top { position:absolute; top:.875rem; left:0; right:0; display:flex; justify-content:center; gap:1.5rem; font-size:.8125rem; letter-spacing:.06em; text-transform:uppercase; text-shadow:0 1px 2px #000; }
 #objective { color:var(--accent); }
-#enemies-left { color:#e8e4da; }
 #health-panel { zoom:0.8;  position:absolute; bottom:4rem; left:1.125rem; background:var(--panel); border:1px solid rgba(255,255,255,.12); border-radius:.5rem; padding:.625rem .75rem; width:13.75rem; }
 #health-label,#reload-label { font-size:.625rem; letter-spacing:.14em; color:#b9b2a4; margin-bottom:.25rem; }
 #health-bar-outer,#reload-bar-outer { height:.625rem; background:#222; border-radius:.3125rem; overflow:hidden; margin-bottom:.5rem; }
@@ -67,3 +66,7 @@ select:disabled { opacity:.4; cursor:not-allowed; }
 #pause-overlay .value-badge { min-width:2.5rem; text-align:right; color:var(--accent); font-weight:700; letter-spacing:.05em; font-variant-numeric:tabular-nums; }
 #pause-overlay .volume-row select { width:100%; min-width:0; }
 #pause-overlay .section-label { text-align:left; padding-left:.25rem; margin-bottom:.25rem; }
+
+/* --- objective toast --- */
+#objective-toast { position:absolute; top:22%; left:50%; transform:translate(-50%,-50%) scale(.95); font-size:1.5rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); background:rgba(10,12,16,.72); border:1px solid rgba(224,161,60,.4); border-radius:.5rem; padding:1rem 2rem; text-shadow:0 1px 2px #000; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .35s ease, transform .35s ease; z-index:5; }
+#objective-toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }

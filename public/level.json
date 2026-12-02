@@ -22699,14 +22699,6 @@
       "scale": 1
     },
     {
-      "id": "artillery_emplacement-594",
-      "type": "artillery_emplacement",
-      "x": 163.60743819542427,
-      "z": -162.2768448007079,
-      "rotation": 0,
-      "scale": 1
-    },
-    {
       "id": "artillery_emplacement-595",
       "type": "artillery_emplacement",
       "x": 179.75876032856394,
