@@ -861,6 +861,7 @@ function loop(t) {
       try { update(dt); } catch (err) { console.error('Iron Valley update error:', err); }
     } else if (state === 'menu') {
       updateMenuCamera();
+      objectiveMarkers.hideAll();
     }
     if (state === 'playing' && player) updateShadowFocus(player.pos.x, player.pos.z);
     else if (state === 'menu') updateShadowFocus(camera.position.x, camera.position.z);
@@ -930,6 +931,7 @@ async function init() {
     return;
   }
   state = 'menu';
+  objectiveMarkers.hideAll();
   if (menuTitle) menuTitle.textContent = 'IRON VALLEY';
   menuOverlay.classList.remove('hidden');
   endOverlay.classList.add('hidden');
