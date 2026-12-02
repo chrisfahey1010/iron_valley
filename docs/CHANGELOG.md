@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Enemy tank balance tuning
+
+- **src/tank_stats.js** — Panzer IV `inaccuracyDeg` 2.0° → 3.0° (per-axis per-shell offset).
+- **src/main.js** — `enemy.fireRange` 150 m → 175 m; `enemy.damage` 12 → 10 dmg/hit.
+- **README.md** — inaccuracy/engagement-range docs updated to match.
+
 ## 2026-12-01 — Floating objective markers
 
 - **src/objective_markers.js** (new) — DOM-overlay chevrons over the active objective's remaining targets: one marker per remaining flagpole/artillery target, always visible (even through terrain/walls), bouncing via CSS animation; off-screen/behind-camera targets clamp to the screen edge with the arrow rotated toward the target; destroyed/done targets drop off automatically per frame.

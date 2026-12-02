@@ -21,7 +21,7 @@ import { playShellFireAt, playImpactAt, unlockAudio, playMgBurstAt, getMasterVol
 // ---------- tunables ----------
 const TUNING = {
   player: { accel: 14, maxSpeed: 5.5, reverseSpeed: 3, brake: 22 },
-  enemy:  { speed: 2.75, fireRange: 150, fireTimerMin: 1.6, fireTimerMax: 3.0, damage: 12 },
+  enemy:  { speed: 2.75, fireRange: 175, fireTimerMin: 1.6, fireTimerMax: 3.0, damage: 10 },
   enemyWakeRange: 350, // enemies sleep (parked, no AI) beyond this distance from the player
   shellPlayerDamage: 26,
   playerReload: 0.9,

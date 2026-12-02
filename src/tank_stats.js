@@ -22,7 +22,7 @@ export const TANK_STATS = {
     hullTurnRateDeg: 20,
     pitchMinDeg: -10,
     pitchMaxDeg: 20,
-    inaccuracyDeg: 2.0,     // literal value, not derived from player
+    inaccuracyDeg: 3.0,     // literal value, not derived from player
   },
 };
 
