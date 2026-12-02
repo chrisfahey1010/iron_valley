@@ -85,6 +85,10 @@ Aiming (War Thunder style): the mouse drives a damped **camera** that aims at a 
 Camera is damped (~10/s) toward the mouse-controlled aim direction and anchored behind the tank at fixed distance/height, so mouse motion does not jerk the camera. The camera pitch (white intent) is clamped to a wider range (−26°..+31°) than the turret pitch, so the mouse can point at sky/crest targets the barrel cannot yet reach — the green/yellow rings show the actual barrel.
 Enemies engage at up to 175 m: they fire only when within range, roughly aimed, and with a clear line of sight (muzzle ray marched against terrain and raycast against farmhouses and cathedrals; trees are passable). Otherwise they keep advancing toward the player until LOS is regained.
 
+## Favicons
+
+Favicon assets live in `public/favicon/` (generated from `public/textures/usa_flag.png`, kept as-is stretched to square): `favicon.ico` (16/32/48 multi-size), `favicon-{16,32,48}.png`, `apple-touch-icon.png` (180×180). `index.html` and `editor.html` both link them from the `<head>`. Regenerate with `python3 scripts/make_favicon.py` after changing the source flag.
+
 
 ## Module map
 
