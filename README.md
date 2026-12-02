@@ -64,7 +64,7 @@ All UI is rem-based off a root font-size set in `main.js` (`updateUIScale()`): `
 | Left click | Fire |
 | Right click / Shift | Toggle zoom (55° → 22° FOV, ~2.5x) |
 | R | Restart match |
-| Esc | Pause menu — master/effects/music volume sliders, shadow quality/draw-distance settings, resume, restart |
+| Esc | Pause menu — master/effects/music volume sliders, graphics tier setting, resume, restart |
 
 Start screen: click **START MISSION**. The start click captures the mouse and does not fire.
 
@@ -163,8 +163,8 @@ See `docs/TANK_RIG_REFERENCE.md` for the full rig/animation contract for future 
 
 ## Pause menu
 
-Pausing (Esc / losing pointer lock) freezes **all** WebAudio — tank idle/drive loops, shell fire, impacts, MG bursts — by suspending the AudioContext mid-clip, exactly as it was playing; it resumes from the same point on unpause. Music (the `HTMLAudioElement` combat theme) is the sole exception and keeps playing through the pause menu. The pause overlay itself carries no audio. The settings panel is organized into AUDIO (master / effects / music — music default 40%) and GRAPHICS (shadow quality / draw distance) sections, with aligned label + control columns.
+Pausing (Esc / losing pointer lock) freezes **all** WebAudio — tank idle/drive loops, shell fire, impacts, MG bursts — by suspending the AudioContext mid-clip, exactly as it was playing; it resumes from the same point on unpause. Music (the `HTMLAudioElement` combat theme) is the sole exception and keeps playing through the pause menu. The pause overlay itself carries no audio. The settings panel is organized into AUDIO (master / effects / music — music default 40%) and GRAPHICS (graphics tier) sections, with aligned label + control columns.
 
 ## Shadow settings
 
-Pause menu (Esc): **Shadow Quality** — Off / Low / High (Low = 2048 shadow map, High = 4096 (tighter bias/normalBias for crisp edges), off disables shadow rendering). **Shadow Draw Distance** — 100 m / 300 m / 500 m, the radius around the player within which the sun's shadow camera covers the scene; disabled when quality is Off. Both persist in localStorage (`iv-shadow-quality`, `iv-shadow-distance`). The sun and shadow camera follow the player (or the menu camera in the menu), so shadows render near the player regardless of world position. Shadow rendering covers terrain, trees, farmhouses, cathedrals, MG emplacements, and tanks (including dead/wrecked tanks).
+Pause menu (Esc): **Graphics Tier** — Auto (detect once on load, overridable) / Low / Medium / High / Ultra. Each tier folds in every fidelity setting: render scale + max DPR (Low 0.75× @ 1.0 DPR → Ultra 1.5× @ 2.0 DPR), shadow quality (Low 2048 @ 100 m → Ultra 4096 @ 500 m), fog near/far (Low 80/200 m → Ultra 200/620 m), grass & barley density (per-instance random rank + shader discard, uniform within every field — Low 0.30/0.40 → Ultra 1.00/1.00), grass/barley fade distance, and distant-object culling (Low 220 m → Ultra 1200 m). Persisted in localStorage (`iv-tier`). Auto detection renders ~45 frames at load and maps avg frame time to a tier (≥33.3 ms → Low, ≥20 ms → Medium, ≥14 ms → High, else Ultra). The sun and shadow camera follow the player (or the menu camera in the menu), so shadows render near the player regardless of world position. Shadow rendering covers terrain, trees, farmhouses, cathedrals, MG emplacements, and tanks (including dead/wrecked tanks).

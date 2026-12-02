@@ -78,7 +78,7 @@ export function createBarley(scene, level = null) {
           if (inBridgeSpan(x, z, 3)) continue;
           if (terrainHeight(x, z) > RIM_HEIGHT) continue;
           const y = terrainHeight(x, z);
-          placements.push({ x, y, z, rot: rng() * Math.PI * 2, phase: rng() * Math.PI * 2, tint: rng() });
+          placements.push({ x, y, z, rot: rng() * Math.PI * 2, phase: rng() * Math.PI * 2, tint: rng(), rng: rng() });
         }
       }
     }
@@ -87,7 +87,7 @@ export function createBarley(scene, level = null) {
   const count = placements.length;
   if (count === 0) {
     console.log('barley: no crops regions — nothing placed');
-    return { mesh: null, update() {} };
+    return { mesh: null, baseCount: 0, uniforms: null, update() {} };
   }
 
   const geo = buildTuftGeometry();
@@ -98,6 +98,7 @@ export function createBarley(scene, level = null) {
     uFadeStart: { value: FADE_START },
     uFadeEnd: { value: FADE_END },
     uAlphaFade: { value: ALPHA_FADE },
+    uDensity: { value: 1.0 },
   };
 
   const mat = new THREE.MeshLambertMaterial({
@@ -110,13 +111,16 @@ export function createBarley(scene, level = null) {
     shader.vertexShader = `
 attribute float aPhase;
 attribute vec3 aTint;
+attribute float aRank;
 uniform float uTime;
+uniform float uDensity;
 uniform float uWindStrength;
 uniform float uWindFreq;
 uniform float uFadeStart;
 uniform float uFadeEnd;
 varying float vAlpha;
 varying vec3 vTint;
+varying float vRank;
 ` + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
@@ -133,11 +137,14 @@ varying vec3 vTint;
   float barleyDist = distance(worldPos.xyz, cameraPosition);
   vAlpha = 1.0 - smoothstep(uFadeStart, uFadeEnd, barleyDist);
   vTint = aTint;
+  vRank = aRank;
 }`
     );
     shader.fragmentShader = `
 varying float vAlpha;
 varying vec3 vTint;
+varying float vRank;
+uniform float uDensity;
 ` + shader.fragmentShader.replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
@@ -148,6 +155,7 @@ nonPerturbedNormal = viewUp;`
       '#include <map_fragment>',
       `#include <map_fragment>
 if (vAlpha < 0.12) discard;
+if (vRank > uDensity) discard;
 diffuseColor.rgb *= vTint;`
     );
   };
@@ -160,6 +168,7 @@ diffuseColor.rgb *= vTint;`
 
   const dummy = new THREE.Object3D();
   const phase = new Float32Array(count);
+  const rank = new Float32Array(count);
   const tint = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
     const p = placements[i];
@@ -169,14 +178,16 @@ diffuseColor.rgb *= vTint;`
     dummy.updateMatrix();
     mesh.setMatrixAt(i, dummy.matrix);
     phase[i] = p.phase;
+    rank[i] = p.rng;
     const c = COLOR_LO.clone().lerp(COLOR_HI, p.tint);
     tint[i * 3] = c.r; tint[i * 3 + 1] = c.g; tint[i * 3 + 2] = c.b;
   }
   mesh.instanceMatrix.needsUpdate = true;
   geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+  geo.setAttribute('aRank', new THREE.InstancedBufferAttribute(rank, 1));
   geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 3));
 
   scene.add(mesh);
   console.log(`barley: placed ${count} plants in crops regions`);
-  return { mesh, update(t) { uniforms.uTime.value = t; } };
+  return { mesh, baseCount: count, uniforms, update(t) { uniforms.uTime.value = t; } };
 }

@@ -14,6 +14,7 @@ import { ObjectiveTracker, OBJECTIVES } from './objectives.js';
 import { ObjectiveMarkers } from './objective_markers.js';
 import { Tank, loadTankModels } from './tank.js';
 import { createGrass } from './grass.js';
+import { TIERS, TIER_NAMES, loadPreferredTier, detectTier, applyTier } from './graphics.js';
 import { createBarley } from './barley.js';
 import { Shell, predictPath, SHELL_SPEED, GRAVITY } from './shells.js';
 import { playShellFireAt, playImpactAt, unlockAudio, playMgBurstAt, getMasterVolume, setMasterVolume, getEffectsVolume, setEffectsVolume, ensureTankSfxOnCreate, updateTankSfx, disposeTankSfx, tankSfxDebug, suspendAudio, resumeAudio } from './audio.js';
@@ -41,6 +42,8 @@ const impactMarker = $('impact-marker');
 const pauseOverlay = $('pause-overlay');
 const toastEl = $('objective-toast');
 
+let placedObjects = [];
+let objectDrawDistance = 1200;
 let toastTimer = null, toastHideTimer = null;
 function showToast(text) {
   if (!toastEl) return;
@@ -136,28 +139,45 @@ setMaster(getMasterVolume());
 setEffects(getEffectsVolume());
 setVolume(musicBase);
 
-// ---------- shadow settings (pause menu) ----------
-const shadowQualitySel = $('shadow-quality-select');
-const shadowDistanceSel = $('shadow-distance-select');
-function syncShadowUI() {
-  if (!shadowQualitySel) return;
-  shadowQualitySel.value = shadowQuality;
-  shadowDistanceSel.value = String(shadowDistance);
-  shadowDistanceSel.disabled = shadowQuality === SHADOW_OFF;
+// ---------- shadow settings (folded into graphics tiers) ----------
+function setShadowPreset(quality, distance) {
+  shadowQuality = quality;
+  shadowDistance = distance;
+  localStorage.setItem('iv-shadow-quality', quality);
+  localStorage.setItem('iv-shadow-distance', String(distance));
+  applyShadowSettings();
 }
-shadowQualitySel.addEventListener('change', e => {
-  shadowQuality = e.target.value;
-  localStorage.setItem('iv-shadow-quality', shadowQuality);
-  applyShadowSettings();
-});
-shadowDistanceSel.addEventListener('change', e => {
-  shadowDistance = parseInt(e.target.value, 10) || 300;
-  localStorage.setItem('iv-shadow-distance', String(shadowDistance));
-  applyShadowSettings();
-});
 $('resume-btn').addEventListener('click', () => {
   closePause();
   safeRequestPointerLock();
+});
+// Graphic-tier select (pause menu): auto = probe on load; otherwise pin a preset.
+const tierSelect = $('tier-select');
+let activeTier = loadPreferredTier();
+function populateTierSelect() {
+  if (!tierSelect) return;
+  tierSelect.value = activeTier;
+}
+async function applyResolvedTier(tierName) {
+  const t = applyTier(tierName, { renderer, grass, barley, scene });
+  if (!t) return;
+  setShadowPreset(t.shadowQuality, t.shadowDistance);
+  objectDrawDistance = t.objectDrawDistance;
+  populateTierSelect();
+}
+tierSelect?.addEventListener('change', async e => {
+  const v = e.target.value;
+  if (v === 'auto') {
+    activeTier = 'auto';
+    localStorage.setItem('iv-tier', 'auto');
+    const { tier } = await detectTier({ renderer, scene, camera });
+    await applyResolvedTier(tier);
+    localStorage.setItem('iv-tier', 'auto');
+  } else {
+    activeTier = v;
+    localStorage.setItem('iv-tier', v);
+    await applyResolvedTier(v);
+  }
 });
 window.addEventListener('keydown', e => {
   if (e.code === 'Escape') {
@@ -223,7 +243,6 @@ function applyShadowSettings() {
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03 * Math.max(1, ext / 200);
   }
-  if (typeof syncShadowUI === 'function') syncShadowUI();
 }
 
 // Keep the sun + shadow camera parked on the current focus point.
@@ -850,6 +869,15 @@ function endMatch(victory) {
   if (document.pointerLockElement) document.exitPointerLock();
 }
 
+function cullDistantObjects() {
+  if (objectDrawDistance >= 1200) return;
+  const cam = camera.position;
+  for (const { instance } of placedObjects) {
+    const dx = instance.position.x - cam.x, dz = instance.position.z - cam.z;
+    instance.visible = (dx * dx + dz * dz) < objectDrawDistance * objectDrawDistance;
+  }
+}
+
 function loop(t) {
   frameId = requestAnimationFrame(loop);
   // window.__iv is installed once at module scope (not per frame)
@@ -867,6 +895,7 @@ function loop(t) {
     if (state === 'playing' && player) updateShadowFocus(player.pos.x, player.pos.z);
     else if (state === 'menu') updateShadowFocus(camera.position.x, camera.position.z);
     if (sky) sky.update(t / 1000, camera);
+    cullDistantObjects();
     wind.update(dt);
     for (const fp of flagpoles) fp.tickCloth(dt);
     if (grass) grass.update(t / 1000);
@@ -913,6 +942,7 @@ async function init() {
     buildRoads(scene, level);
     const objectSources = await loadObjectSources(level);
     const placed = placeObjects(scene, level, objectSources);
+    placedObjects = placed;
     const mgInstances = placed.filter(i => i.def.type === 'mg_emplacement');
     mgas = mgInstances.map(i => new MgEmplacement(scene, i.def, i.instance, onMgFire, (muzzlePos) => playMgBurstAt(muzzlePos, camera.position)));
     if (mgas.length) console.log(`placed ${mgas.length} MG emplacements`);
@@ -926,6 +956,19 @@ async function init() {
     grass = createGrass(scene, level);
     barley = createBarley(scene, level);
     resetMatch();
+    // Graphic tier: auto-detect once (frame probe), or honor a pinned preference.
+    try {
+      const pref = loadPreferredTier();
+      if (pref === 'auto') {
+        activeTier = 'auto';
+        const { tier } = await detectTier({ renderer, scene, camera });
+        console.log('graphics: auto tier =', tier);
+        await applyResolvedTier(tier);
+      } else {
+        activeTier = pref;
+        await applyResolvedTier(pref);
+      }
+    } catch (err) { console.warn('graphics: tier apply failed', err); }
   } catch (err) {
     console.error('Failed to load tank models', err);
     if (menuTitle) menuTitle.textContent = 'STARTUP FAILED — see console';

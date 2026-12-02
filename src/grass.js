@@ -68,6 +68,7 @@ export function createGrass(scene, level = null) {
     uFadeStart: { value: FADE_START },
     uFadeEnd: { value: FADE_END },
     uAlphaFade: { value: ALPHA_FADE },
+    uDensity: { value: 1.0 },
   };
 
   const mat = new THREE.MeshLambertMaterial({
@@ -80,13 +81,16 @@ export function createGrass(scene, level = null) {
     shader.vertexShader = `
 attribute float aPhase;
 attribute vec3 aTint;
+attribute float aRank;
 uniform float uTime;
+uniform float uDensity;
 uniform float uWindStrength;
 uniform float uWindFreq;
 uniform float uFadeStart;
 uniform float uFadeEnd;
 varying float vAlpha;
 varying vec3 vTint;
+varying float vRank;
 ` + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
@@ -103,11 +107,14 @@ varying vec3 vTint;
   float grassDist = distance(worldPos.xyz, cameraPosition);
   vAlpha = 1.0 - smoothstep(uFadeStart, uFadeEnd, grassDist);
   vTint = aTint;
+  vRank = aRank;
 }`
     );
     shader.fragmentShader = `
 varying float vAlpha;
 varying vec3 vTint;
+varying float vRank;
+uniform float uDensity;
 ` + shader.fragmentShader.replace(
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
@@ -120,6 +127,7 @@ nonPerturbedNormal = viewUp;`
       '#include <map_fragment>',
       `#include <map_fragment>
 if (vAlpha < 0.12) discard;
+if (vRank > uDensity) discard;
 diffuseColor.rgb *= vTint;`
     );
   };
@@ -134,6 +142,7 @@ diffuseColor.rgb *= vTint;`
   const rng = mulberry32(SEED);
   const dummy = new THREE.Object3D();
   const phase = new Float32Array(count);
+  const rank = new Float32Array(count);
   const tint = new Float32Array(count * 3);
   let placed = 0, guard = 0;
   const maxAttempts = count * 8;
@@ -149,6 +158,7 @@ diffuseColor.rgb *= vTint;`
     dummy.updateMatrix();
     mesh.setMatrixAt(placed, dummy.matrix);
     phase[placed] = rng() * Math.PI * 2;
+    rank[placed] = rng();
     const t = rng();
     const c = COLOR_LO.clone().lerp(COLOR_HI, t);
     // subtle darkening with height (dry high ground)
@@ -160,9 +170,10 @@ diffuseColor.rgb *= vTint;`
   mesh.count = placed;
   mesh.instanceMatrix.needsUpdate = true;
   geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase.slice(0, placed), 1));
+  geo.setAttribute('aRank', new THREE.InstancedBufferAttribute(rank.slice(0, placed), 1));
   geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint.slice(0, placed * 3), 3));
 
   scene.add(mesh);
   console.log(`grass: placed ${placed} tufts`);
-  return { mesh, update(t) { uniforms.uTime.value = t; } };
+  return { mesh, baseCount: placed, uniforms, update(t) { uniforms.uTime.value = t; } };
 }

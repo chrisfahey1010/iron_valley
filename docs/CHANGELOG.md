@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — Graphics tiers: auto-detect + Low/Medium/High/Ultra presets
+
+- **src/graphics.js** (new) — `TIERS` preset table (render scale + max DPR, fog near/far (Low 80/200 m → Ultra 200/620 m), grass/barley density via per-instance rank + shader discard (Low 0.30/0.40 → Ultra 1.00/1.00), grass/barley fade distance, shadow quality (Low 2048 @ 100 m → Ultra 4096 @ 500 m), distant-object culling distance (Low 220 m → Ultra 1200 m)); `detectTier()` frame probe (~45 frames at load → avg frame time → tier; ≥33.3 ms → Low, ≥20 ms → Medium, ≥14 ms → High, else Ultra); `applyTier()` sets pixel ratio, scene fog, grass/barley fades + densities.
+- **index.html / src/main.js** — GRAPHICS section now holds a single Graphic Tier select (Auto/Low/Medium/High/Ultra, default Auto). Auto persists as `iv-tier`; frame probe runs once at load. Shadow quality/distance are no longer separate options (removed from UI + listeners; presets applied per tier, values still persisted to `iv-shadow-quality`/`iv-shadow-distance` for first-paint restore).
+- **src/grass.js / src/barley.js** — instanced meshes now carry a per-instance random rank attribute; shaders discard `vRank > uDensity` so density drops uniformly in every field (fixes western/eastern-field asymmetry from count slicing, which emptied far regions). GLSL duplicate-declaration bug fixed in barley (invisible mesh on all tiers).
+- **src/main.js** — per-frame object draw-distance culling (`cullDistantObjects()`) hides scene instances beyond the tier's cull radius; colliders/gameplay unaffected.
+- **README.md** — pause-menu docs updated to the single-tier model.
+
 ## 2026-12-01 — Enemy tank balance tuning
 
 - **src/tank_stats.js** — Panzer IV `inaccuracyDeg` 2.0° → 3.0° (per-axis per-shell offset).
