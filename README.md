@@ -4,7 +4,7 @@ Low-poly 3D tank valley in the browser — a 1 km x 1 km world with a winding ri
 
 ## Level editor & level file
 
-`npm run dev` serves both the game (`/`) and the level editor (`/editor.html`). The editor paints terrain regions (pasture/crops/clearing/forest) — reshape by dragging a polygon vertex or its body (whole-polygon move), and gravel/dirt roads, places/moves/rotates/deletes objects (trees, farmhouses, cathedral, MG/artillery emplacements, flagpole) and spawns (player + enemies), and Save overwrites `public/level.json` (dev: in-place POST; static build: download). Rotation and spawn headings are displayed and edited in degrees (0–360) with a dial + needle in the properties panel; the level file stores them in radians (level source of truth unchanged).
+`npm run dev` serves both the game (`/`) and the level editor (`/editor.html`). The editor paints terrain regions (pasture/crops/clearing/forest) — reshape by dragging a polygon vertex or its body (whole-polygon move), and gravel/dirt roads, places/moves/rotates/deletes objects (trees, farmhouses, cathedral, MG/artillery emplacements, flagpole) and spawns (one player + any number of enemies — the game spawns every enemy spawn defined in the level), and Save overwrites `public/level.json` (dev: in-place POST; static build: download). Rotation and spawn headings are displayed and edited in degrees (0–360) with a dial + needle in the properties panel; the level file stores them in radians (level source of truth unchanged).
 
 **Menu preview camera**: `public/level.json` can store a top-level `menuCamera` block — `{ x, z, altitude, yaw, pitch }` (meters/radians). In the editor it's a teal eye-ring marker (like spawn chevrons): draggable, rotatable (+15°), with properties for X/Z, altitude (≥ 1 m), yaw and pitch (±80° clamp, in degrees in the panel). The game uses this camera for the main-menu shot (not the in-game camera): the camera sits at terrain height + altitude and looks along pitch/yaw. If the block is missing or invalid, the game falls back to a 40 m aerial shot 35 m behind the player spawn (pitch −30°).
 
@@ -105,7 +105,7 @@ Enemies engage at up to 150 m: they fire only when within range, roughly aimed, 
 - `src/audio.js` — positional shell-fire, impact and MG-burst SFX (speed-of-sound delay + distance attenuation); MG burst plays once per burst at burst start (first bullet), constant loudness; impact kind derived from shell-impact reason, variant picked randomly per impact. Tank engine SFX: one idle source + one drive source per tank (both looped, crossfaded by speed: player crossfades idle→drive on `|speed| > 0.3` with an RPM pitch ramp (`0.72 → 1.0` playback rate); enemies never rev — they always emit the quiet idle layer, even while driving, to avoid a swarm-of-bees crowd of revving engines. Dead tanks fade both layers to zero. Position-attenuated like shell impacts; dead-tank listener silent. `suspendAudio()`/`resumeAudio()` pause/resume the whole WebAudio graph (used by the pause menu)
 - `src/styles.css` — HUD, cues, overlays
 
-Tuning values (player/enemy speed, damage, reloads, counts) live in the `TUNING` block at the top of `src/main.js`. Per-vehicle stats (turret/barrel rate, hull steering rate, pitch limits) live in `src/tank_stats.js`.
+Tuning values (player/enemy speed, damage, reloads) live in the `TUNING` block at the top of `src/main.js`. Per-vehicle stats (turret/barrel rate, hull steering rate, pitch limits) live in `src/tank_stats.js`.
 
 ## World scale (meters)
 

@@ -22,7 +22,6 @@ import { playShellFireAt, playImpactAt, unlockAudio, playMgBurstAt, getMasterVol
 const TUNING = {
   player: { accel: 14, maxSpeed: 5.5, reverseSpeed: 3, brake: 22 },
   enemy:  { speed: 2.75, fireRange: 150, fireTimerMin: 1.6, fireTimerMax: 3.0, damage: 12 },
-  enemyCount: 4,
   shellPlayerDamage: 26,
   playerReload: 0.9,
   enemyReload: 1.9,
@@ -290,7 +289,7 @@ function makeEnemies() {
       { x: -30,  z: -160, heading: -Math.PI / 2 },
     ];
   const enemyModel = 'tank_5'; // all enemies are Panzer IVs for now
-  return spots.slice(0, TUNING.enemyCount).map((s) => {
+  return spots.map((s) => {
     const t = new Tank({ modelKey: enemyModel, x: s.x, z: s.z, heading: s.heading, isPlayer: false, scene, models });
     ensureTankSfxOnCreate(t);
     return t;
