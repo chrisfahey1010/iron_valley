@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Floating objective markers
+
+- **src/objective_markers.js** (new) — DOM-overlay chevrons over the active objective's remaining targets: one marker per remaining flagpole/artillery target, always visible (even through terrain/walls), bouncing via CSS animation; off-screen/behind-camera targets clamp to the screen edge with the arrow rotated toward the target; destroyed/done targets drop off automatically per frame.
+- **src/main.js** — imports/constructs `ObjectiveMarkers`, updates it from `updateHUD()` each frame, exposes `tracker` on `window.__iv` for debug/testing.
+- **src/styles.css / index.html** — `#objective-markers` container (pointer-events: none) + `.obj-marker`/`.obj-chev` styles.
+- **README.md / AGENTS.md / docs/CHANGELOG.md** — markers documented.
+
 ## 2026-12-01 — 10.5 cm leFH artillery emplacement + editor placement
 
 - **assets_src/artillery_emplacement/** (new) — Blender build (`build.py` + preview/export scripts) producing `public/models/artillery_emplacement.glb` (~5.5 m footprint, low-poly grey/olive 10.5 cm leFH-style trail howitzer); deterministic previews in the same folder.

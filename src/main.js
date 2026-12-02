@@ -11,6 +11,7 @@ import { MgEmplacement, MG_TUNING } from './mg_emplacement.js';
 import { ArtilleryEmplacement, ARTILLERY_TUNING } from './artillery_emplacement.js';
 import { artilleryColliders } from './world.js';
 import { ObjectiveTracker, OBJECTIVES } from './objectives.js';
+import { ObjectiveMarkers } from './objective_markers.js';
 import { Tank, loadTankModels } from './tank.js';
 import { createGrass } from './grass.js';
 import { createBarley } from './barley.js';
@@ -56,6 +57,7 @@ function clearToast() {
 
 // Objective state (sequential; only the active objective is shown)
 let tracker = null;
+const objectiveMarkers = new ObjectiveMarkers(document.getElementById('objective-markers'));
 let trackerVictoryTimer = null;
 function onObjectiveEvent(kind, { objective }) {
   if (kind === 'complete') {
@@ -515,6 +517,8 @@ function getGreenAimPoint() {
 
 // ---------- HUD ----------
 function updateHUD() {
+  if (state === 'playing' && camera) objectiveMarkers.update(tracker, flagpoles, artillery, camera, performance.now() / 1000);
+  else objectiveMarkers.hideAll();
   $('objective').textContent = 'Objective: ' + (tracker ? tracker.label(flagpoles, artillery) : 'Loading…');
   $('health-bar').style.width = `${player ? (player.hp / player.maxHp) * 100 : 0}%`;
   const r = player && player.alive ? (1 - Math.min(1, player.reload / TUNING.playerReload)) * 100 : 0;
@@ -933,4 +937,4 @@ async function init() {
 }
 init();
 
-window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get flagpoles(){return flagpoles}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };
+window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get tracker(){return tracker}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get flagpoles(){return flagpoles}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };

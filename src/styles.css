@@ -70,3 +70,10 @@ select:disabled { opacity:.4; cursor:not-allowed; }
 /* --- objective toast --- */
 #objective-toast { position:absolute; top:22%; left:50%; transform:translate(-50%,-50%) scale(.95); font-size:1.5rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); background:rgba(10,12,16,.72); border:1px solid rgba(224,161,60,.4); border-radius:.5rem; padding:1rem 2rem; text-shadow:0 1px 2px #000; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity .35s ease, transform .35s ease; z-index:5; }
 #objective-toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+
+/* Objective markers — floating chevrons over the current objective targets */
+#objective-markers { position:absolute; inset:0; pointer-events:none; z-index:4; overflow:hidden; }
+.obj-marker { position:absolute; left:0; top:0; will-change:transform; }
+.obj-chev { width:0; height:0; border-left:11px solid transparent; border-right:11px solid transparent; border-top:16px solid var(--accent); filter:drop-shadow(0 2px 3px rgba(0,0,0,.75)); }
+@keyframes objChevBounce { 0%,100% { transform:translateY(-4px); } 50% { transform:translateY(5px); } }
+.obj-marker.edge .obj-chev { border-left-width:13px; border-right-width:13px; border-top-width:20px; }
