@@ -152,6 +152,14 @@ $('resume-btn').addEventListener('click', () => {
   closePause();
   safeRequestPointerLock();
 });
+
+// Credits overlay (from pause menu)
+const creditsOverlay = $('credits-overlay');
+function openCredits() { creditsOverlay.classList.remove('hidden'); }
+function closeCredits() { creditsOverlay.classList.add('hidden'); }
+$('credits-btn').addEventListener('click', openCredits);
+$('credits-close-btn').addEventListener('click', closeCredits);
+creditsOverlay.addEventListener('click', e => { if (e.target === creditsOverlay) closeCredits(); });
 // Graphic-tier select (pause menu): auto = probe on load; otherwise pin a preset.
 const tierSelect = $('tier-select');
 let activeTier = loadPreferredTier();
@@ -182,6 +190,7 @@ tierSelect?.addEventListener('change', async e => {
 });
 window.addEventListener('keydown', e => {
   if (e.code === 'Escape') {
+    if (creditsOverlay && !creditsOverlay.classList.contains('hidden')) { closeCredits(); return; }
     if (paused) { closePause(); safeRequestPointerLock(); }
     else openPause();
   }

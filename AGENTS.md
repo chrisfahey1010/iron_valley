@@ -45,7 +45,7 @@ Pushing to `main` in `chrisfahey1010/iron_valley` **automatically builds and dep
 - `tank.js` — tank rig (hull → turret yaw → barrel pitch → muzzle), grounding, damage
 - `docs/TANK_RIG_REFERENCE.md` — full rig/animation contract for future Blender-built tanks
 - `shells.js` — gravity projectiles (500 m/s, 9.81 m/s² default; `Shell` accepts `opts` for bullets: smaller radius, orange color, lower gravity, fewer trail points, longer life; `opts.visual` skips tank/wreck/artillery/MG/splash damage checks (still puffs on impact — the cosmetic artillery shell path); `opts.streak` adds a subtle additive cone trail oriented along velocity each frame in place of the line trail), segmented collision, trail, impact FX, trajectory prediction
-- `styles.css` — HUD, cues, overlays. All sizes in rem off the root font-size (see main.js `updateUIScale()`): 16px × max(0.7, (vh/1080) × 1.5), 1.5x at 1080p. Menu card and health panel additionally use zoom: 0.8
+- `styles.css` — HUD, cues, overlays. All sizes in rem off the root font-size (see main.js `updateUIScale()`): 16px × max(0.7, (vh/1080) × 1.5), 1.5x at 1080p. Menu card additionally uses zoom: 0.69 (health panel 0.8). Credits overlay: `#credits-overlay` (pause-menu CREDITS button + CLOSE/backdrop/Esc dismissal, near-opaque panel `rgba(10,13,18,.97)`); main menu has an inline credits block with fahey.vip link
 
 ## Conventions
 

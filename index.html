@@ -34,6 +34,7 @@
     <div id="menu-overlay" class="overlay">
       <div class="panel">
         <h1>IRON VALLEY</h1>
+        <p class="tagline">A game built entirely with local inference</p>
         <div class="objective-block">
           <div class="section-label">OBJECTIVE</div>
           <ul class="objectives-list">
@@ -55,6 +56,12 @@
         </div>
         <button id="start-btn">START MISSION</button>
         <p class="small">Clicking start captures the mouse. Press <b>Esc</b> to release it, click again to re-capture.</p>
+        <div class="credits-block">
+          <div class="section-label">CREDITS</div>
+          <p class="credits-line">Made by <b>Chris Fahey</b></p>
+          <p class="credits-line">All assets generated locally with <b>Inkling-2-Mini</b> via the Hermes agentic harness — 3D models in Blender, sound in Stable Audio 3, textures in Qwen Image 2.1.</p>
+          <a class="credits-link" href="https://fahey.vip/" target="_blank" rel="noopener">fahey.vip</a>
+        </div>
       </div>
     </div>
     <div id="pause-overlay" class="overlay hidden">
@@ -84,8 +91,29 @@
             <option value="ultra">Ultra</option>
           </select>
         </div>
-        <button id="resume-btn">RESUME</button>
+        <div class="pause-buttons">
+          <button id="credits-btn" class="secondary">CREDITS</button>
+          <button id="resume-btn">RESUME</button>
+        </div>
         <p class="small">Esc — resume &nbsp; R — restart</p>
+      </div>
+    </div>
+    <div id="credits-overlay" class="overlay hidden">
+      <div class="panel credits-panel">
+        <h1>CREDITS</h1>
+        <p class="credits-line"><b>Iron Valley</b> was made by <b>Chris Fahey</b></p>
+        <p class="credits-line">Built entirely with a locally-served LLM through an agentic harness.
+        Proof that game development can run fully offline.</p>
+        <ul class="credits-list">
+          <li><span>Game &amp; design</span><span>Chris Fahey</span></li>
+          <li><span>Agentic harness / orchestration</span><span>Hermes</span></li>
+          <li><span>Local LLM</span><span>Inkling-2-Mini</span></li>
+          <li><span>3D models</span><span>Blender</span></li>
+          <li><span>Sound &amp; audio</span><span>Stable Audio 3</span></li>
+          <li><span>Textures</span><span>Qwen Image 2.1</span></li>
+        </ul>
+        <a class="credits-link" href="https://fahey.vip/" target="_blank" rel="noopener">fahey.vip</a>
+        <div style="margin-top:1.25rem"><button id="credits-close-btn" class="secondary">CLOSE</button></div>
       </div>
     </div>
     <div id="end-overlay" class="overlay hidden">
