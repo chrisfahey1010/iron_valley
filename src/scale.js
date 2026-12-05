@@ -28,6 +28,8 @@ export const ASSETS = {
                         editor: { category: 'object', footprintR: 2.6, collidable: true, color: '#4f4f3d' } },
   flagpole:           { url: 'models/flagpole.glb', kind: 'props', lengthM: 1.2,
                         editor: { category: 'object', footprintR: 0.6, collidable: true, color: '#9a9a9a' } },
+  tractor:            { url: 'models/tractor.glb', kind: 'props', lengthM: 3.6,
+                        editor: { category: 'object', footprintR: 2.0, collidable: true, color: '#6b5a3a' } },
 };
 
 export const DEFAULT_TANK_LENGTH = 6; // meters

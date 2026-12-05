@@ -9,6 +9,7 @@ import { Flagpole } from './flagpole.js';
 import { wind } from './wind.js';
 import { MgEmplacement, MG_TUNING } from './mg_emplacement.js';
 import { ArtilleryEmplacement, ARTILLERY_TUNING } from './artillery_emplacement.js';
+import { Tractor, TRACTOR_TUNING } from './tractor.js';
 import { artilleryColliders } from './world.js';
 import { ObjectiveTracker, buildObjectives } from './objectives.js';
 import { ObjectiveMarkers } from './objective_markers.js';
@@ -334,7 +335,7 @@ let level = null;              // validated level.json (see src/level.js)
 let grass = null;              // instanced grass tufts (see grass.js)
 let barley = null;             // instanced barley in crops regions (see barley.js)
 let state = 'menu';           // menu | loading | playing | victory | defeat
-let player = null, enemies = [], shells = [], effects = [], mgas = [], flagpoles = [], artillery = [];
+let player = null, enemies = [], shells = [], effects = [], mgas = [], flagpoles = [], artillery = [], tractors = [];
 let aimYaw = SPAWN_HEADING, aimPitch = -0.03;
 const AIM_DIST = 100;        // max distance used when aim ray misses terrain (sky aim)
 const AIM_MAX = 1500;        // max march distance for terrain intersection
@@ -459,6 +460,7 @@ function resetMatch() {
   for (const mg of mgas) mg.reset();
   for (const a of artillery) a.reset();
   for (const fp of flagpoles) fp.reset();
+  for (const t of tractors) t.reset();
   clearTimeout(trackerVictoryTimer);
   clearToast();
   initTracker();
@@ -654,7 +656,7 @@ function updateCues() {
   // yellow ring: predicted first-impact point from the actual barrel
   player.muzzleWorldPos(_muzzle);
   const dir = player.barrelWorldDir();
-  const pred = predictPath({ muzzle: _muzzle, dir, tanks: enemies.filter(e => e.alive), artilleries: artillery });
+  const pred = predictPath({ muzzle: _muzzle, dir, tanks: enemies.filter(e => e.alive), artilleries: artillery, tractors: tractors });
   // ensure owner (player) not counted as hit for the player's own aim — filter
   if (pred && pred.hitTank !== player) {
     const ip = projectToScreen(pred.point);
@@ -819,7 +821,7 @@ function update(dt) {
 
   // shells
   for (let i = shells.length - 1; i >= 0; i--) {
-    const r = shells[i].step(dt, [player, ...enemies], mgas, artillery);
+    const r = shells[i].step(dt, [player, ...enemies], mgas, artillery, tractors);
     if (r.consumed) {
       if (!shells[i].bullet && !shells[i].visual && r.reason === 'tank' && r.target) {
         const dmg = shells[i].owner.isPlayer ? TUNING.shellPlayerDamage : TUNING.enemy.damage * activeDifficultyStats().dmgMult;
@@ -831,6 +833,9 @@ function update(dt) {
         if (r.reason === 'artillery' && r.target) {
           // Direct hit: damage the emplacement, but never resurrect it after it's dead.
           if (r.target.armed) r.target.hit();
+        } else if (r.reason === 'tractor' && r.target) {
+          // Direct hit: one-shot kill; never resurrect after it's dead.
+          if (r.target.armed) r.target.destroy();
         } else if (r.reason === 'turret' && r.target) {
           // direct hit on the turret — kill it like a tank
           r.target.destroyTurret();
@@ -862,9 +867,20 @@ function update(dt) {
               playImpactAt('tank', r.impactPoint, camera.position);
             }
           }
+          // tractors likewise: splash within the radius one-shots a live tractor
+          for (const t of tractors) {
+            if (!t || !t.armed) continue;
+            const dx = r.impactPoint.x - t.x;
+            const dz = r.impactPoint.z - t.z;
+            if (Math.hypot(dx, dz) < TRACTOR_TUNING.splashRadius) {
+              t.destroy();
+              splashKill = true;
+              playImpactAt('tank', r.impactPoint, camera.position);
+            }
+          }
         }
       }
-      const kind = r.reason === 'tank' || r.reason === 'wreck' || r.reason === 'turret' || r.reason === 'artillery' ? 'tank'
+      const kind = r.reason === 'tank' || r.reason === 'wreck' || r.reason === 'turret' || r.reason === 'artillery' || r.reason === 'tractor' ? 'tank'
         : r.reason === 'farmhouse' || r.reason === 'tree' || r.reason === 'cathedral' ? 'rock'
         : 'terrain';
       // terrain SFX for the shell's own impact (skipped when splash just killed the turret)
@@ -1045,6 +1061,9 @@ async function init() {
     artillery = artInstances.map(i => new ArtilleryEmplacement(scene, i.def, i.instance, onArtilleryFire));
     for (const a of artillery) a.collider = artilleryColliders.find(c => c.id === a.def.id) || null;
     if (artillery.length) console.log(`placed ${artillery.length} artillery emplacements`);
+    const tractorInstances = placed.filter(i => i.def.type === 'tractor');
+    tractors = tractorInstances.map(i => new Tractor(scene, i.def, i.instance));
+    if (tractors.length) console.log(`placed ${tractors.length} tractor(s)`);
     const fpInstances = placed.filter(i => i.def.type === 'flagpole');
     flagpoles = fpInstances.map(i => new Flagpole(scene, i.def, i.instance));
     if (flagpoles.length) console.log(`placed ${flagpoles.length} flagpole(s)`);
@@ -1071,4 +1090,4 @@ async function init() {
 }
 init();
 
-window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get tracker(){return tracker}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get flagpoles(){return flagpoles}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };
+window.__iv = { wind, tankSfxDebug, get camera(){return camera}, get scene(){return scene}, get camYaw(){return camYaw}, get camPitch(){return camPitch}, get state(){return state}, get tracker(){return tracker}, get player(){return player}, get enemies(){return enemies}, get mgas(){return mgas}, get artillery(){return artillery}, get tractors(){return tractors}, get flagpoles(){return flagpoles}, get aimYaw(){return aimYaw}, get aimPitch(){return aimPitch}, get shells(){return shells}, reset: resetMatch, forceAim:(y,p)=>{aimYaw=y;aimPitch=p}, fire:()=>tryFire(player), impacts: [], step:(n=1,dt=1/60)=>{ for(let i=0;i<n;i++) update(dt); renderer.render(scene,camera); } };

@@ -56,10 +56,23 @@ function artilleryHitBox(q, a) {
   return q.y >= base - 0.4 && q.y <= base + (a.maxHeight || 4.0);
 }
 
+function tractorHit(q, tractors) {
+  if (!tractors) return null;
+  for (const t of tractors) {
+    if (!t) continue;
+    const dx = q.x - t.x, dz = q.z - t.z;
+    const r = (t.radius ?? 1.8) + 0.1;
+    if (dx * dx + dz * dz > r * r) continue;
+    if (q.y >= t.base - 0.3 && q.y <= t.base + (t.maxHeight ?? 2.3)) return t;
+  }
+  return null;
+}
+
 function objectHit(q) {
   // Object colliders (props like flagpole): small circles with a tall column.
   for (const o of objectColliders) {
     if (o.kind === 'mg') continue;  // MG emplacements have their own shell hit logic
+    if (o.kind === 'tractor') continue;  // tractors have their own shell hit logic
     const dx = q.x - o.x, dz = q.z - o.z;
     const r = (o.r ?? 0.5) + 0.1;
     if (dx * dx + dz * dz > r * r) continue;
@@ -70,7 +83,7 @@ function objectHit(q) {
 }
 
 // Predict a trajectory from a muzzle pose; returns { point, hitTank, hitObstacle } or null.
-export function predictPath({ muzzle, dir, tanks, artilleries = [], maxTime = 4.0 }) {
+export function predictPath({ muzzle, dir, tanks, artilleries = [], tractors = [], maxTime = 4.0 }) {
   const dt = 1 / 120;
   let p = muzzle.clone();
   let v = dir.clone().multiplyScalar(SHELL_SPEED);
@@ -94,6 +107,9 @@ export function predictPath({ muzzle, dir, tanks, artilleries = [], maxTime = 4.
       for (const a of artilleries) {
         if (a && a.collider && artilleryHitBox(q, a.collider)) return { point: q, hitTank: null, hitObstacle: 'artillery' };
       }
+      // tractors (live or dead — solid; dead tractor takes nothing)
+      const tr = tractorHit(q, tractors);
+      if (tr) return { point: q, hitTank: null, hitObstacle: 'tractor' };
       // objects (flagpole, ...): pole/trunk-like hit
       if (objectHit(q)) return { point: q, hitTank: null, hitObstacle: 'rock' };
       // tree trunks (leaves pass through)
@@ -165,7 +181,7 @@ export class Shell {
     }
   }
 
-  step(dt, tanks, mgas = [], artilleries = []) {
+  step(dt, tanks, mgas = [], artilleries = [], tractors = []) {
     this.life -= dt;
     if (this.life <= 0) { this.dispose(); return { consumed: true, reason: 'expired' }; }
     const next = this.pos.clone().addScaledVector(this.vel, dt);
@@ -224,6 +240,15 @@ export class Shell {
             logImpact({reason:'artillery',x:q.x,y:q.y,z:q.z});
             return { consumed: true, reason: 'artillery', target: a, impactPoint: q };
           }
+        }
+      }
+      // tractors (tank-fired shells; live tractor is killed, dead one just takes the hit)
+      if (!this.bullet && !this.visual) {
+        const tr = tractorHit(q, tractors);
+        if (tr) {
+          this.impact(q);
+          logImpact({reason:'tractor',x:q.x,y:q.y,z:q.z});
+          return { consumed: true, reason: 'tractor', target: tr, impactPoint: q };
         }
       }
       // tanks (exclude owner; wrecks handled above)

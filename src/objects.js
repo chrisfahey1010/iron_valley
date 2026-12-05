@@ -9,6 +9,7 @@ import { loadMgEmplacementModel } from './mg_emplacement.js';
 import { loadArtilleryEmplacementModel, ARTILLERY_TUNING } from './artillery_emplacement.js';
 import { loadFlagpoleModel } from './flagpole.js';
 import { loadCathedralModel } from './cathedral.js';
+import { loadTractorModel } from './tractor.js';
 
 export const occluderMeshes = []; // solid world occluders (farmhouses), for camera/barrel raycasts
 
@@ -19,6 +20,7 @@ const loaders = {
   artillery_emplacement: loadArtilleryEmplacementModel,
   flagpole: loadFlagpoleModel,
   cathedral: loadCathedralModel,
+  tractor: loadTractorModel,
 };
 
 function rootedBase(x, z, baseRadius) {
@@ -101,6 +103,7 @@ export function placeObjects(scene, level, sources) {
         // shells.js (they have their own turret/sandbag hit logic there).
         const entry = { x: o.x, z: o.z, r: r * scale };
         if (o.type === 'mg_emplacement') entry.kind = 'mg';
+        else if (o.type === 'tractor') entry.kind = 'tractor';
         objectColliders.push(entry);
       }
     }

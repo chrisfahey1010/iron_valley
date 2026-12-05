@@ -14,7 +14,7 @@ export function inBridgeSpan(x, z, pad = 0) {
          Math.abs(x - BRIDGE.x) < BRIDGE.halfSpan + pad;
 }
 
-export function isObstacleAt(x, z, extra = 1.5) {
+export function isObstacleAt(x, z, extra = 1.5, excludeKinds = null) {
   for (const o of treeColliders) {
     if (Math.hypot(x - o.x, z - o.z) < o.r + extra) return true;
   }
@@ -22,6 +22,7 @@ export function isObstacleAt(x, z, extra = 1.5) {
     if (Math.hypot(x - o.x, z - o.z) < o.r + extra) return true;
   }
   for (const o of objectColliders) {
+    if (excludeKinds && excludeKinds.has(o.kind)) continue;
     if (Math.hypot(x - o.x, z - o.z) < o.r + extra) return true;
   }
   return false;

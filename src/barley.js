@@ -6,6 +6,9 @@ import { terrainHeight, PLAY_BOUND } from './world.js';
 import { regionAt, roadAt } from './level.js';
 import { isObstacleAt, inBridgeSpan, RIM_HEIGHT } from './ground.js';
 
+// Barley may grow under tractors (decorative static prop) — but not under other objects.
+const EXCLUDE_TRACTORS = new Set(['tractor']);
+
 const ROW_SPACING = 2;        // m between rows (X)
 const PLANT_SPACING = 1;      // m between plants along Z
 const PLANT_HEIGHT = 0.7;     // m (uniform scale — texture aspect preserved)
@@ -74,7 +77,7 @@ export function createBarley(scene, level = null) {
           if (Math.abs(x) > PLAY_BOUND || Math.abs(z) > PLAY_BOUND) continue;
           if (regionAt(level, x, z) !== 'crops') continue;
           if (roadAt(level, x, z)) continue;
-          if (isObstacleAt(x, z, 1.5)) continue;
+          if (isObstacleAt(x, z, 1.5, EXCLUDE_TRACTORS)) continue;
           if (inBridgeSpan(x, z, 3)) continue;
           if (terrainHeight(x, z) > RIM_HEIGHT) continue;
           const y = terrainHeight(x, z);
