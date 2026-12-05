@@ -1,7 +1,7 @@
 // Iron Valley — startup, match state, input, camera, AI, HUD, game loop.
 import * as THREE from 'three';
 import { createSky } from './clouds.js';
-import { buildWorld, terrainHeight, resolveObstacles, SPAWN, SPAWN_HEADING, deadTankColliders } from './world.js';
+import { buildWorld, loadBridgeAsset, terrainHeight, surfaceHeight, resolveObstacles, SPAWN, SPAWN_HEADING, deadTankColliders } from './world.js';
 import { loadLevel, validateLevel } from './level.js';
 import { buildRoads } from './roads.js';
 import { loadObjectSources, placeObjects, occluderMeshes } from './objects.js';
@@ -412,7 +412,7 @@ function resetMatch() {
     const f = new THREE.Vector3(Math.sin(sp0.heading), 0, Math.cos(sp0.heading));
     const aimDist = 100;
     const ax = player.pos.x + f.x * aimDist, az = player.pos.z + f.z * aimDist;
-    const groundY = terrainHeight(ax, az);
+    const groundY = surfaceHeight(ax, az);
     const eyeY = player.pos.y + 1.5;
     aimPitch = Math.atan2(groundY - eyeY, aimDist);
     aimPitch = THREE.MathUtils.clamp(aimPitch, player.stats.pitchMin, player.stats.pitchMax);
@@ -587,7 +587,7 @@ function raycastHit(origin, dir) {
     const x = origin.x + dir.x * d;
     const y = origin.y + dir.y * d;
     const z = origin.z + dir.z * d;
-    if (y <= terrainHeight(x, z)) { bestDist = d; bestPoint = new THREE.Vector3(x, terrainHeight(x, z), z); break; }
+    if (y <= surfaceHeight(x, z)) { bestDist = d; bestPoint = new THREE.Vector3(x, surfaceHeight(x, z), z); break; }
   }
   const targets = [];
   for (const e of enemies) { if (e && e.group) targets.push(e.group); }
@@ -683,7 +683,7 @@ function hasClearShot(e, targetPos) {
     const x = from.x + _losDir.x * d;
     const y = from.y + _losDir.y * d;
     const z = from.z + _losDir.z * d;
-    if (y <= terrainHeight(x, z)) return false;
+    if (y <= surfaceHeight(x, z)) return false;
   }
   // farmhouse occluders
   if (occluderMeshes.length) {
@@ -928,13 +928,13 @@ function updateCamera(dt) {
   camPitch += (aimPitch - camPitch) * k;
   const back = new THREE.Vector3(Math.sin(camYaw), 0, Math.cos(camYaw)).multiplyScalar(-CAM_DIST);
   const desired = new THREE.Vector3(player.pos.x, 0, player.pos.z).add(back);
-  desired.y = terrainHeight(desired.x, desired.z) + CAM_HEIGHT;
+  desired.y = surfaceHeight(desired.x, desired.z) + CAM_HEIGHT;
   camera.position.lerp(desired, Math.min(1, dt * 8));
   const cp = Math.cos(camPitch);
   const look = camera.position.clone().add(new THREE.Vector3(Math.sin(camYaw) * cp, Math.sin(camPitch), Math.cos(camYaw) * cp).multiplyScalar(60));
   camera.lookAt(look);
   // keep above terrain
-  const minY = terrainHeight(camera.position.x, camera.position.z) + 1.6;
+  const minY = surfaceHeight(camera.position.x, camera.position.z) + 1.6;
   if (camera.position.y < minY) camera.position.y = minY;
 }
 
@@ -1030,7 +1030,10 @@ async function init() {
   try {
     level = await loadLevel('/level.json');
     models = await loadTankModels();
-    buildWorld(scene, level);
+    const bridgeMesh = await loadBridgeAsset();
+    buildWorld(scene, level, bridgeMesh);
+    // the bridge deck is solid — occlude shells/aim like a farmhouse
+    if (bridgeMesh) bridgeMesh.traverse(o => { if (o.isMesh) occluderMeshes.push(o); });
     buildRoads(scene, level);
     const objectSources = await loadObjectSources(level);
     const placed = placeObjects(scene, level, objectSources);

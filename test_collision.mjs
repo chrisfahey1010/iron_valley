@@ -1,6 +1,6 @@
 // Headless collision tests for Iron Valley (node, pure math)
 import * as THREE from 'three';
-import { farmhouseColliders, treeColliders, deadTankColliders, resolveObstacles, terrainHeight, pushOutOfBox, artilleryColliders } from './src/world.js';
+import { farmhouseColliders, treeColliders, deadTankColliders, resolveObstacles, terrainHeight, surfaceHeight, pushOutOfBox, artilleryColliders, BRIDGE } from './src/world.js';
 import { predictPath } from './src/shells.js';
 
 let failures = 0;
@@ -89,6 +89,16 @@ check('shell hits artillery emplacement', !!artHit && artHit.hitObstacle === 'ar
 const artPos = new THREE.Vector3(0, 0, -0.99);
 resolveObstacles(artPos, 2.5);
 check('tank pushed out of artillery footprint', Math.hypot(artPos.x - 0, artPos.z - -0.99) > 0.1);
+
+// bridge: deck is rigid at deckH, riverbed under the span stays carved (river intact)
+const deckX = BRIDGE.x, deckZ = BRIDGE.z;
+check('deck center rides rigid deck height', Math.abs(surfaceHeight(deckX, deckZ) - BRIDGE.deckH) < 0.01);
+check('riverbed under the deck is carved (not flattened land bridge)', terrainHeight(deckX, deckZ) < BRIDGE.deckH - 1);
+const rampHeight = terrainHeight(deckX + BRIDGE.halfSpan + 2, deckZ);
+check('approach ramp lands near deck height just past deck edge', rampHeight > BRIDGE.deckH - 1.2);
+const deckTankPos = new THREE.Vector3(deckX, 0, deckZ);
+resolveObstacles(deckTankPos, 1.6);
+check('tank at deck centre is not pushed off the bridge', Math.hypot(deckTankPos.x - deckX, deckTankPos.z - deckZ) < 0.5);
 
 console.log(failures === 0 ? '\nALL TESTS PASSED' : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

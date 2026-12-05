@@ -1,6 +1,6 @@
 // Shell simulation: gravity, segmented collision, trail, impact FX.
 import * as THREE from 'three';
-import { terrainHeight, treeColliders, treesNear, farmhouseColliders, cathedralColliders, objectColliders, artilleryColliders, deadTankColliders, WORLD_SIZE } from './world.js';
+import { terrainHeight, surfaceHeight, treeColliders, treesNear, farmhouseColliders, cathedralColliders, objectColliders, artilleryColliders, deadTankColliders, WORLD_SIZE } from './world.js';
 
 const _mgTmp = new THREE.Vector3();
 const _upVec = new THREE.Vector3(0, 1, 0);
@@ -82,7 +82,7 @@ export function predictPath({ muzzle, dir, tanks, artilleries = [], maxTime = 4.
     for (let i = 1; i <= steps; i++) {
       const q = p.clone().lerp(next, i / steps);
       // terrain
-      if (q.y <= terrainHeight(q.x, q.z) + 0.1) {
+      if (q.y <= surfaceHeight(q.x, q.z) + 0.1) {
         return { point: q, hitTank: null, hitObstacle: 'terrain' };
       }
       // farmhouses (rock-impact style hit)
@@ -175,7 +175,7 @@ export class Shell {
     for (let i = 1; i <= steps; i++) {
       const q = this.pos.clone().lerp(next, i / steps);
       // terrain
-      if (q.y <= terrainHeight(q.x, q.z) + 0.05) {
+      if (q.y <= surfaceHeight(q.x, q.z) + 0.05) {
         this.impact(q);
         logImpact({reason:'terrain',x:q.x,y:q.y,z:q.z});
         return { consumed: true, reason: 'terrain', impactPoint: q };

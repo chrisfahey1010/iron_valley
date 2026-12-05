@@ -2,7 +2,7 @@
 // Hull yaw θ → world forward (sinθ, 0, cosθ); mesh.rotation.y = θ.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { terrainHeight } from './world.js';
+import { surfaceHeight } from './world.js';
 import { ASSETS, tankRadius } from './scale.js';
 import { tankStats } from './tank_stats.js';
 
@@ -307,16 +307,16 @@ export class Tank {
   }
 
   setPose(dt, motion) {
-    const gy = terrainHeight(this.pos.x, this.pos.z);
+    const gy = surfaceHeight(this.pos.x, this.pos.z);
     this.pos.y = gy;
     this.group.rotation.order = 'YXZ'; // yaw -> pitch -> roll
     this.group.position.set(this.pos.x, gy, this.pos.z);
     this.group.rotation.y = this.heading;
     const e = 1.4;
-    const hF = terrainHeight(this.pos.x + Math.sin(this.heading) * e, this.pos.z + Math.cos(this.heading) * e);
-    const hB = terrainHeight(this.pos.x - Math.sin(this.heading) * e, this.pos.z - Math.cos(this.heading) * e);
-    const hL = terrainHeight(this.pos.x + Math.cos(this.heading) * e, this.pos.z - Math.sin(this.heading) * e);
-    const hR = terrainHeight(this.pos.x - Math.cos(this.heading) * e, this.pos.z + Math.sin(this.heading) * e);
+    const hF = surfaceHeight(this.pos.x + Math.sin(this.heading) * e, this.pos.z + Math.cos(this.heading) * e);
+    const hB = surfaceHeight(this.pos.x - Math.sin(this.heading) * e, this.pos.z - Math.cos(this.heading) * e);
+    const hL = surfaceHeight(this.pos.x + Math.cos(this.heading) * e, this.pos.z - Math.sin(this.heading) * e);
+    const hR = surfaceHeight(this.pos.x - Math.cos(this.heading) * e, this.pos.z + Math.sin(this.heading) * e);
     this.group.rotation.x = Math.atan2(hB - hF, 2 * e) * 0.8;
     this.group.rotation.z = Math.atan2(hL - hR, 2 * e) * 0.8 + this.wreckTilt;
     if (this.turretGroup) this.turretGroup.rotation.y = this.turretLocalYaw;

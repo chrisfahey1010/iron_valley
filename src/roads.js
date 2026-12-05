@@ -1,7 +1,7 @@
 // Road ribbons — extrude road polylines into flat terrain-conforming strips.
 // Dirt roads render tan, gravel roads grey. widthM is per-road (3 m dirt / 4 m gravel).
 import * as THREE from 'three';
-import { terrainHeight } from './world.js';
+import { surfaceHeight } from './world.js';
 
 export const ROAD_COLORS = {
   dirt: 0xbfa06f,   // tan
@@ -61,8 +61,8 @@ function buildRoadMesh(road, lift) {
     const px = -s.uz, pz = s.ux;
     const lx = s.x + px * half, lz = s.z + pz * half;
     const rx = s.x - px * half, rz = s.z - pz * half;
-    positions.push(lx, terrainHeight(lx, lz) + lift, lz);
-        positions.push(rx, terrainHeight(rx, lz) + lift, rz);
+    positions.push(lx, surfaceHeight(lx, lz) + lift, lz);
+        positions.push(rx, surfaceHeight(rx, lz) + lift, rz);
     uvs.push(0, dist, 1, dist);
   }
 

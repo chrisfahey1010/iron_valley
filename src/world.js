@@ -1,4 +1,4 @@
-// World: 1km x 1km low-poly valley terrain, winding river + placeholder bridge.
+// World: 1km x 1km low-poly valley terrain, winding river + Blender stone arch bridge.
 //
 // Key design points (extensible for town/farmhouses later):
 //  - river centerline is a pure function of z (riverCenterX) so scenery,
@@ -6,6 +6,7 @@
 //  - terrainHeight() includes the bridge deck override, so tanks, shells and
 //    camera all ground correctly with zero extra call-site changes
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { regionAt, REGION_COLORS } from './level.js';
 
 export const WORLD_SIZE = 1000;           // terrain plane size (m)
@@ -17,6 +18,8 @@ export const SPAWN_HEADING = 0;           // forward = +Z (toward the river)
 // ---- River ----
 export const RIVER_HALF_WIDTH = 11;       // water/channel half-width
 export const RIVER_EDGE_FALLOFF = 16;     // carve falloff beyond half-width
+export const WATER_Y = -1.35;             // river surface elevation
+export const CHANNEL_FLOOR = -2.3;        // riverbed carve target
 export function riverCenterX(z) {
   return 120 * Math.sin(z * 0.003 + 0.9) + 40 * Math.sin(z * 0.008 + 2.0);
 }
@@ -24,18 +27,29 @@ export function riverDist(x, z) {
   return Math.abs(x - riverCenterX(z));
 }
 
-// ---- Bridge (placeholder) ----
+// ---- Bridge ----
 export const BRIDGE = {
   z: -120,                                 // crossing line
   get x() { return riverCenterX(this.z); },
-  halfSpan: 34,                            // long axis (x) half-length
-  halfWidth: 5.5,                          // short axis (z) half-length
+  halfSpan: 30,                            // long axis (x) half-length (GLB deck: 60 m)
+  halfWidth: 3.8,                          // short axis (z) half-length
   deckH: 2.4,
 };
 
 function inBridgeSpan(x, z, pad = 0) {
   return Math.abs(z - BRIDGE.z) < BRIDGE.halfWidth + pad &&
          Math.abs(x - BRIDGE.x) < BRIDGE.halfSpan + pad;
+}
+
+// Return the height a vehicle/shell/camera stands on at (x, z). On the deck slab
+// this is the rigid deck height (2.4 m); elsewhere it is the terrain height, so
+// the approach ramp rolls smoothly up to the deck edge. The riverbed under the
+// deck is deliberately NOT flattened here — the vessel rides the deck, not the water.
+export function surfaceHeight(x, z) {
+  const dz = Math.abs(z - BRIDGE.z);
+  const distX = Math.abs(x - BRIDGE.x);
+  if (dz < BRIDGE.halfWidth && distX < BRIDGE.halfSpan) return BRIDGE.deckH;
+  return terrainHeight(x, z);
 }
 
 // ---- Terrain ----
@@ -53,17 +67,23 @@ export function terrainHeight(x, z) {
   // carve river channel
   const d = riverDist(x, z);
   const carveT = 1 - THREE.MathUtils.smoothstep(d, RIVER_HALF_WIDTH - 1, RIVER_HALF_WIDTH + RIVER_EDGE_FALLOFF);
-  h = THREE.MathUtils.lerp(h, -2.2, carveT);
+  h = THREE.MathUtils.lerp(h, CHANNEL_FLOOR, carveT);
+  // enforce bank: terrain OUTSIDE the channel must sit above the water surface
+  if (d > RIVER_HALF_WIDTH) {
+    const bankMin = WATER_Y + 0.45;
+    if (h < bankMin) h = bankMin;
+  }
   // flatten near spawn
   const sd = Math.hypot(x - SPAWN.x, z - SPAWN.z);
   h *= THREE.MathUtils.clamp((sd - 16) / 34, 0, 1);
-  // bridge deck override (smooth edge band)
-  const inSpan = Math.abs(x - BRIDGE.x) < BRIDGE.halfSpan + 2 && Math.abs(z - BRIDGE.z) < BRIDGE.halfWidth + 1.5;
-  if (inSpan) {
-    const ex = THREE.MathUtils.smoothstep(Math.abs(x - BRIDGE.x), BRIDGE.halfSpan - 1.5, BRIDGE.halfSpan + 2);
-    const ez = THREE.MathUtils.smoothstep(Math.abs(z - BRIDGE.z), BRIDGE.halfWidth - 1.0, BRIDGE.halfWidth + 1.5);
-    const t = Math.max(ex, ez); // 0 fully inside, 1 at/beyond edge
-    h = THREE.MathUtils.lerp(BRIDGE.deckH, h, t);
+  // bridge approach ramp: flatten terrain OUTSIDE the deck slab (deck edge to +9 m out).
+  // The channel under the deck stays carved — the river shows through the arch.
+  const distX = Math.abs(x - BRIDGE.x);
+  if (distX >= BRIDGE.halfSpan - 0.5) {
+    const bandZ = 1 - THREE.MathUtils.smoothstep(Math.abs(z - BRIDGE.z), BRIDGE.halfWidth - 1.0, BRIDGE.halfWidth + 1.5); // 1 in z band
+    const ramp = 1 - THREE.MathUtils.smoothstep(distX, BRIDGE.halfSpan, BRIDGE.halfSpan + 9); // 1 at deck edge, 0 at +9 m
+    const flatten = bandZ * ramp;
+    if (flatten > 0) h = THREE.MathUtils.lerp(h, BRIDGE.deckH, flatten);
   }
   return h;
 }
@@ -118,7 +138,13 @@ export function treesNear(x, z, radius) {
 }
 
 // ---- World build ----
-export function buildWorld(scene, level = null) {
+export async function loadBridgeAsset() {
+  const loader = new GLTFLoader();
+  const gltf = await new Promise((res, rej) => loader.load('/models/bridge.glb', res, undefined, rej));
+  return gltf.scene;
+}
+
+export function buildWorld(scene, level = null, bridgeMesh = null) {
   // Terrain mesh
   const seg = 220;
   const geo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, seg, seg);
@@ -265,7 +291,7 @@ export function buildWorld(scene, level = null) {
   const wVerts = [];
   for (const z of waterPts) {
     const cx = riverCenterX(z);
-    wVerts.push(cx - RIVER_HALF_WIDTH, -1.15, z, cx + RIVER_HALF_WIDTH, -1.15, z);
+    wVerts.push(cx - RIVER_HALF_WIDTH, WATER_Y, z, cx + RIVER_HALF_WIDTH, WATER_Y, z);
   }
   const wIdx = [];
   for (let i = 0; i < waterPts.length - 1; i++) {
@@ -280,30 +306,14 @@ export function buildWorld(scene, level = null) {
   water.receiveShadow = true;
   scene.add(water);
 
-  // Bridge: simple placeholder deck + supports
-  const bridgeGroup = new THREE.Group();
-  const deckGeo = new THREE.BoxGeometry(BRIDGE.halfSpan * 2 + 4, 0.6, BRIDGE.halfWidth * 2 + 2);
-  const deckMat = new THREE.MeshLambertMaterial({ color: 0x7a6a4f, flatShading: true });
-  const deck = new THREE.Mesh(deckGeo, deckMat);
-  deck.position.set(BRIDGE.x, BRIDGE.deckH - 0.3, BRIDGE.z);
-  deck.castShadow = true; deck.receiveShadow = true;
-  bridgeGroup.add(deck);
-  const railGeo = new THREE.BoxGeometry(BRIDGE.halfSpan * 2 + 4, 0.9, 0.35);
-  for (const side of [-1, 1]) {
-    const rail = new THREE.Mesh(railGeo, new THREE.MeshLambertMaterial({ color: 0x5d5140, flatShading: true }));
-    rail.position.set(BRIDGE.x, BRIDGE.deckH + 0.45, BRIDGE.z + side * (BRIDGE.halfWidth + 0.9));
-    rail.castShadow = true;
-    bridgeGroup.add(rail);
+  // Bridge: Blender GLB asset, placed at the crossing line. Passed in from init().
+  if (bridgeMesh) {
+    bridgeMesh.position.set(BRIDGE.x, 0, BRIDGE.z);
+    bridgeMesh.traverse(o => {
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+    });
+    scene.add(bridgeMesh);
   }
-  const supportGeo = new THREE.BoxGeometry(3.2, 4.2, 7.5);
-  for (const off of [-14, 0, 14]) {
-    const s = new THREE.Mesh(supportGeo, new THREE.MeshLambertMaterial({ color: 0x4c4438, flatShading: true }));
-    s.position.set(BRIDGE.x + off, BRIDGE.deckH - 2.4, BRIDGE.z);
-    s.castShadow = true; s.receiveShadow = true;
-    bridgeGroup.add(s);
-  }
-  scene.add(bridgeGroup);
-
 }
 
 export function isOnBridge(x, z) {
