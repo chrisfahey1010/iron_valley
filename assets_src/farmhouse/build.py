@@ -115,7 +115,7 @@ for side in [-1, 1]:
         cx = (x0 + x1) / 2
         # brace on lower panel between rails y=0.55 and y=2.3
         box(f'Brace{side}{x0:.1f}', cx, z, yc, length, 0.12, 0.18, timber_mat,
-            rot=(0, 0, ang))
+            rot=(0, -math.atan2(dy, dx), 0))
 
 # Roof: two sloped boxes
 rise = RIDGE_H - WALL_H
@@ -126,16 +126,42 @@ roof_len_x = LENGTH_M + 2 * overhang
 for side in [-1, 1]:
     cy = (RIDGE_H + WALL_H) / 2
     cz = side * half_span / 2
-    theta = math.atan2(rise, -side * half_span)
+    theta = math.atan2(-rise, side * half_span)
     box(f'Roof{side}', 0, cz, cy, roof_len_x, slope_len, 0.28, roof_mat, rot=(theta, 0, 0))
 
 # Ridge cap
 box('RidgeCap', 0, 0, RIDGE_H + 0.05, roof_len_x, 0.5, 0.35, roof_mat)
 
-# Gable end timber verticals on plaster triangles (front-facing x ends)
+# Short-side (gable end) timber framing on x = +/-hx faces
+def gable_brace(name, x, y0, y1, z0, z1, mat, thick=0.16, depth=0.12):
+    # beam running along y with a vertical drop from (y0,z0) to (y1,z1)
+    dy = y1 - y0
+    dz = z1 - z0
+    length = math.hypot(dy, dz)
+    ang = math.atan2(dz, dy)  # local y axis tilts toward z via rot about x
+    box(name, x, (y0 + y1) / 2, (z0 + z1) / 2, depth, length, thick, mat,
+        rot=(ang, 0, 0))
+
 for side in [-1, 1]:
-    x = side * (hx + 0.05)
-    box(f'GablePost{side}', x, 0, (WALL_H + RIDGE_H) / 2, 0.26, 0.14, RIDGE_H - WALL_H, timber_mat)
+    x = side * (hx + 0.06)
+    # corner posts (front/back edges of the short wall)
+    for y in (-hz + 0.15, hz - 0.15):
+        box(f'GPost{side}{y:.1f}', x, y, WALL_H / 2, 0.14, 0.3, WALL_H, timber_mat)
+    # horizontal rails across the short wall
+    for z in (0.55, 2.3, 4.15, WALL_H - 0.1):
+        box(f'GRail{side}{z}', x, 0, z, 0.16, WIDTH_M, 0.28, timber_mat)
+    # mid vertical post
+    box(f'GMid{side}', x, 0, WALL_H / 2, 0.14, 0.24, WALL_H, timber_mat)
+    # alternating diagonal braces in lower panel (y direction)
+    for y0, y1 in [(-hz + 0.3, 0), (0, hz - 0.3)]:
+        gable_brace(f'GBrace{side}{y0:.1f}', x, y0, y1, 0.55, 2.3, timber_mat)
+    # gable triangle framing: center post to eaves, vertical to ridge, edge struts
+    box(f'GGablePost{side}', x, 0, (WALL_H + RIDGE_H) / 2, 0.26, 0.14, RIDGE_H - WALL_H, timber_mat)
+    rise_g = RIDGE_H - WALL_H
+    gable_brace(f'GEdgeL{side}', x, -hz + 0.2, 0, WALL_H, RIDGE_H - 0.1, timber_mat, thick=0.16, depth=0.14)
+    gable_brace(f'GEdgeR{side}', x, 0, hz - 0.2, RIDGE_H - 0.1, WALL_H, timber_mat, thick=0.16, depth=0.14)
+    # small horizontal strut in the triangle
+    box(f'GStrut{side}', x, 0, WALL_H + rise_g * 0.45, 0.14, hz * 1.2, 0.16, timber_mat)
 
 # Door (front, z+)
 box('Door', -1.5, hz + 0.08, 1.05, 1.4, 0.12, 2.1, dark_mat)
