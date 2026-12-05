@@ -83,7 +83,8 @@ select:disabled { opacity:.4; cursor:not-allowed; }
 .credits-block { border-top:1px solid rgba(255,255,255,.1); margin-top:.6rem; padding-top:.5rem; text-align:center; }
 .credits-line { font-size:.6875rem; color:#cfc8b9; line-height:1.35; margin:.15rem 0; }
 .credits-line b { color:#e8e4da; }
-.credits-link { display:inline-block; margin-top:.5rem; color:var(--accent); text-decoration:none; font-weight:700; letter-spacing:.1em; font-size:.75rem; border-bottom:1px solid rgba(224,161,60,.4); padding-bottom:.125rem; }
+.credits-links { display:flex; justify-content:center; align-items:center; gap:1rem; margin-top:.5rem; }
+.credits-link { display:inline-block; color:var(--accent); text-decoration:none; font-weight:700; letter-spacing:.1em; font-size:.75rem; border-bottom:1px solid rgba(224,161,60,.4); padding-bottom:.125rem; }
 .credits-link:hover { filter:brightness(1.2); }
 .pause-buttons { display:flex; gap:.75rem; justify-content:center; align-items:center; margin-top:.75rem; }
 button.secondary { background:transparent; color:var(--accent); border:1px solid rgba(224,161,60,.5); }

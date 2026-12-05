@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — GitHub link in credits
+
+- **index.html / src/styles.css** — added a GitHub credit link (`https://github.com/chrisfahey1010/iron_valley`) next to fahey.vip in both the main menu credits block and pause-menu credits overlay; links are centered in a `.credits-links` row and reuse the existing credits-link styling.
+- **README.md / AGENTS.md / docs/CHANGELOG.md** — credits links documented.
+
 ## 2026-12-02 — Graphics tiers: auto-detect + Low/Medium/High/Ultra presets
 
 - **src/graphics.js** (new) — `TIERS` preset table (render scale + max DPR, fog near/far (Low 80/200 m → Ultra 200/620 m), grass/barley density via per-instance rank + shader discard (Low 0.30/0.40 → Ultra 1.00/1.00), grass/barley fade distance, shadow quality (Low 2048 @ 100 m → Ultra 4096 @ 500 m), distant-object culling distance (Low 220 m → Ultra 1200 m)); `detectTier()` frame probe (~45 frames at load → avg frame time → tier; ≥33.3 ms → Low, ≥20 ms → Medium, ≥14 ms → High, else Ultra); `applyTier()` sets pixel ratio, scene fog, grass/barley fades + densities.
