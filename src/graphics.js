@@ -1,6 +1,6 @@
 // Tiered graphics settings — Low / Medium / High / Ultra.
-// Auto-detected once at load (short frame probe) then overridable from the
-// pause menu. A tier sets render scale, grass/barley density, fog and fade
+// Persisted in localStorage, set from the main menu (live preview) and
+// the pause menu. A tier sets render scale, grass/barley density, fog and fade
 // distances, shadow preset and object draw distance.
 
 export const TIERS = {
@@ -10,36 +10,11 @@ export const TIERS = {
   ultra:  { label: 'Ultra',  resolutionScale: 1.5,  maxDpr: 2.0, grassDensity: 1.00, barleyDensity: 1.00, fadeStart: 120, fadeEnd: 400, fog: [200, 620],  shadowQuality: 'high', shadowDistance: 500, objectDrawDistance: 1200 },
 };
 export const TIER_NAMES = Object.keys(TIERS);
-export const DEFAULT_TIER = 'high';
+export const DEFAULT_TIER = 'medium';
 
 export function loadPreferredTier() {
   const v = localStorage.getItem('iv-tier');
-  return v === 'auto' || v === 'low' || v === 'medium' || v === 'high' || v === 'ultra' ? v : 'auto';
-}
-
-// Map average frame time (ms) to a tier. 30 FPS = 33.3ms is the Low-floor target.
-export function tierFromAvgFrameTime(avgMs) {
-  if (avgMs >= 33.3) return 'low';        // < 30 FPS
-  if (avgMs >= 20)   return 'medium';     // < 50 FPS
-  if (avgMs >= 14)   return 'high';       // < 70 FPS
-  return 'ultra';
-}
-
-// Probe the renderer for `frames` frames; resolves with the tier to use.
-export async function detectTier({ renderer, scene, camera, frames = 45, renderInterval = 16 }) {
-  const times = [];
-  renderOnce();
-  await new Promise(r => setTimeout(r, 50));
-  for (let i = 0; i < frames; i++) {
-    const t0 = performance.now();
-    renderOnce();
-    times.push(performance.now() - t0);
-    await new Promise(r => setTimeout(r, renderInterval));
-  }
-  const avg = times.reduce((a, b) => a + b, 0) / times.length;
-  return { tier: tierFromAvgFrameTime(avg), avgMs: avg };
-
-  function renderOnce() { renderer.render(scene, camera); }
+  return v === 'low' || v === 'medium' || v === 'high' || v === 'ultra' ? v : DEFAULT_TIER;
 }
 
 // Apply resolution, fog, fade and density. Grass/barley use a per-instance

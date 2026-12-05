@@ -64,7 +64,7 @@ All UI is rem-based off a root font-size set in `main.js` (`updateUIScale()`): `
 | Left click | Fire |
 | Right click / Shift | Toggle zoom (55° → 22° FOV, ~2.5x) |
 | R | Restart match |
-| Esc | Pause menu — master/effects/music volume sliders, graphics tier setting, resume, restart |
+| Esc | Pause menu — difficulty buttons, graphics tier buttons, master/effects/music volume sliders, resume, restart |
 
 Start screen: click **START MISSION**. The start click captures the mouse and does not fire.
 
@@ -169,8 +169,12 @@ See `docs/TANK_RIG_REFERENCE.md` for the full rig/animation contract for future 
 
 ## Pause menu
 
-Pausing (Esc / losing pointer lock) freezes **all** WebAudio — tank idle/drive loops, shell fire, impacts, MG bursts — by suspending the AudioContext mid-clip, exactly as it was playing; it resumes from the same point on unpause. Music (the `HTMLAudioElement` combat theme) is the sole exception and keeps playing through the pause menu. The pause overlay itself carries no audio. The settings panel is organized into AUDIO (master / effects / music — music default 40%) and GRAPHICS (graphics tier) sections, with aligned label + control columns.
+Pausing (Esc / losing pointer lock) freezes **all** WebAudio — tank idle/drive loops, shell fire, impacts, MG bursts — by suspending the AudioContext mid-clip, exactly as it was playing; it resumes from the same point on unpause. Music (the `HTMLAudioElement` combat theme) is the sole exception and keeps playing through the pause menu. The pause overlay itself carries no audio. The settings panel is organized into three sections — DIFFICULTY, GRAPHICS, then AUDIO (master / effects / music — music default 40%) — with segmented button rows (Easy/Medium/Hard; Low/Medium/High/Ultra) under the first two headers and aligned label + slider columns under AUDIO.
 
 ## Shadow settings
 
-Pause menu (Esc): **Graphics Tier** — Auto (detect once on load, overridable) / Low / Medium / High / Ultra. Each tier folds in every fidelity setting: render scale + max DPR (Low 0.75× @ 1.0 DPR → Ultra 1.5× @ 2.0 DPR), shadow quality (Low 2048 @ 100 m → Ultra 4096 @ 500 m), fog near/far (Low 80/200 m → Ultra 200/620 m), grass & barley density (per-instance random rank + shader discard, uniform within every field — Low 0.30/0.40 → Ultra 1.00/1.00), grass/barley fade distance, and distant-object culling (Low 220 m → Ultra 1200 m). Persisted in localStorage (`iv-tier`). Auto detection renders ~45 frames at load and maps avg frame time to a tier (≥33.3 ms → Low, ≥20 ms → Medium, ≥14 ms → High, else Ultra). The sun and shadow camera follow the player (or the menu camera in the menu), so shadows render near the player regardless of world position. Shadow rendering covers terrain, trees, farmhouses, cathedrals, MG emplacements, and tanks (including dead/wrecked tanks).
+Pause menu (Esc) and main menu: **Graphics** — Low / Medium / High / Ultra, set via segmented buttons. Each tier folds in every fidelity setting: render scale + max DPR (Low 0.75× @ 1.0 DPR → Ultra 1.5× @ 2.0 DPR), shadow quality (Low 2048 @ 100 m → Ultra 4096 @ 500 m), fog near/far (Low 80/200 m → Ultra 200/620 m), grass & barley density (per-instance random rank + shader discard, uniform within every field — Low 0.30/0.40 → Ultra 1.00/1.00), grass/barley fade distance, and distant-object culling (Low 220 m → Ultra 1200 m). Persisted in localStorage (`iv-tier`, default Medium) — there is no auto-detect. On the main menu the tier applies live to the in-menu background preview. The sun and shadow camera follow the player (or the menu camera in the menu), so shadows render near the player regardless of world position. Shadow rendering covers terrain, trees, farmhouses, cathedrals, MG emplacements, and tanks (including dead/wrecked tanks).
+
+## Difficulty
+
+**Difficulty** is selectable on the main menu (Easy default) and in the pause menu (Easy / Medium / Hard) via segmented buttons, persisted in localStorage (`iv-difficulty`). It scales enemy tank health and damage: Easy = 50% HP / 50% damage, Medium = 75% / 75%, Hard = 100% / 100% (current behavior). Player stats are unchanged and MG/artillery are unaffected. Changing difficulty from the main menu applies immediately; changing it in the pause menu highlights the pick pending and asks for a restart — RESTART saves the pick and resets the match, CANCEL reverts the buttons to the active difficulty.

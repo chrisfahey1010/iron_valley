@@ -14,7 +14,8 @@ import { ObjectiveTracker, buildObjectives } from './objectives.js';
 import { ObjectiveMarkers } from './objective_markers.js';
 import { Tank, loadTankModels } from './tank.js';
 import { createGrass } from './grass.js';
-import { TIERS, TIER_NAMES, loadPreferredTier, detectTier, applyTier } from './graphics.js';
+import { TIERS, TIER_NAMES, loadPreferredTier, applyTier } from './graphics.js';
+import { DIFFICULTIES, DIFFICULTY_NAMES, DEFAULT_DIFFICULTY, loadPreferredDifficulty, saveDifficulty, difficultyStats } from './difficulty.js';
 import { createBarley } from './barley.js';
 import { Shell, predictPath, SHELL_SPEED, GRAVITY } from './shells.js';
 import { playShellFireAt, playImpactAt, unlockAudio, playMgBurstAt, playArtilleryFireAt, getMasterVolume, setMasterVolume, getEffectsVolume, setEffectsVolume, ensureTankSfxOnCreate, updateTankSfx, disposeTankSfx, tankSfxDebug, suspendAudio, resumeAudio } from './audio.js';
@@ -28,6 +29,9 @@ const TUNING = {
   playerReload: 0.9,
   enemyReload: 1.9,
 };
+let activeDifficulty = loadPreferredDifficulty();
+function activeDifficultyStats() { return difficultyStats(activeDifficulty); }
+
 const CAM_DIST = 13;
 const CAM_HEIGHT = 7.0;
 
@@ -131,6 +135,11 @@ function openPause() {
 function closePause() {
   paused = false;
   pauseOverlay.classList.add('hidden');
+  if (pendingDifficulty) {
+    pendingDifficulty = null;
+    syncDifficultyButtons();
+    hideDifficultyPrompt();
+  }
   resumeAudio(); // everything continues from where it froze
 }
 $('volume-slider').addEventListener('input', e => setVolume(e.target.value / 100));
@@ -160,34 +169,81 @@ function closeCredits() { creditsOverlay.classList.add('hidden'); }
 $('credits-btn').addEventListener('click', openCredits);
 $('credits-close-btn').addEventListener('click', closeCredits);
 creditsOverlay.addEventListener('click', e => { if (e.target === creditsOverlay) closeCredits(); });
-// Graphic-tier select (pause menu): auto = probe on load; otherwise pin a preset.
-const tierSelect = $('tier-select');
-let activeTier = loadPreferredTier();
-function populateTierSelect() {
-  if (!tierSelect) return;
-  tierSelect.value = activeTier;
+// Difficulty: Easy/Medium/Hard (enemy HP/damage scaling). Persisted.
+const difficultyPrompt = $('difficulty-prompt');
+const difficultyRestartBtn = $('difficulty-restart-btn');
+const difficultyCancelBtn = $('difficulty-cancel-btn');
+let pendingDifficulty = null;
+function syncDifficultyButtons(focusValue) {
+  const v = focusValue ?? activeDifficulty;
+  document.querySelectorAll('[data-difficulty]').forEach(b => b.classList.toggle('active', b.dataset.difficulty === v));
 }
+function populateDifficultySelect() { syncDifficultyButtons(); }
+function setDifficultySelection(name, { persist = true, refresh = true } = {}) {
+  if (!DIFFICULTIES[name]) return;
+  activeDifficulty = name;
+  pendingDifficulty = null;
+  if (persist) saveDifficulty(name);
+  if (refresh) syncDifficultyButtons();
+}
+function hideDifficultyPrompt() {
+  if (difficultyPrompt) difficultyPrompt.classList.add('hidden');
+}
+function onDifficultyButton(name, fromPause) {
+  if (!DIFFICULTIES[name]) return;
+  if (fromPause) {
+    if (name === activeDifficulty) { hideDifficultyPrompt(); pendingDifficulty = null; syncDifficultyButtons(); return; }
+    if (state !== 'playing') { setDifficultySelection(name); return; }
+    pendingDifficulty = name;
+    syncDifficultyButtons(name);
+    difficultyPrompt.classList.remove('hidden');
+    return;
+  }
+  setDifficultySelection(name);
+}
+document.querySelectorAll('#menu-difficulty-buttons [data-difficulty]').forEach(b => {
+  b.addEventListener('click', () => onDifficultyButton(b.dataset.difficulty, false));
+});
+document.querySelectorAll('#pause-difficulty-buttons [data-difficulty]').forEach(b => {
+  b.addEventListener('click', () => onDifficultyButton(b.dataset.difficulty, true));
+});
+difficultyRestartBtn?.addEventListener('click', () => {
+  if (pendingDifficulty) setDifficultySelection(pendingDifficulty);
+  hideDifficultyPrompt();
+  resetMatch();
+});
+difficultyCancelBtn?.addEventListener('click', () => {
+  pendingDifficulty = null;
+  syncDifficultyButtons();
+  hideDifficultyPrompt();
+});
+populateDifficultySelect();
+
+// Graphic-tier buttons (pause + menu): pin a preset, live-applied.
+let activeTier = loadPreferredTier();
+function syncTierButtons() {
+  document.querySelectorAll('[data-tier]').forEach(b => b.classList.toggle('active', b.dataset.tier === activeTier));
+}
+function populateTierSelect() { syncTierButtons(); }
 async function applyResolvedTier(tierName) {
+  if (!TIERS[tierName]) return;
   const t = applyTier(tierName, { renderer, grass, barley, scene });
   if (!t) return;
   setShadowPreset(t.shadowQuality, t.shadowDistance);
   objectDrawDistance = t.objectDrawDistance;
-  populateTierSelect();
+  syncTierButtons();
 }
-tierSelect?.addEventListener('change', async e => {
-  const v = e.target.value;
-  if (v === 'auto') {
-    activeTier = 'auto';
-    localStorage.setItem('iv-tier', 'auto');
-    const { tier } = await detectTier({ renderer, scene, camera });
-    await applyResolvedTier(tier);
-    localStorage.setItem('iv-tier', 'auto');
-  } else {
-    activeTier = v;
-    localStorage.setItem('iv-tier', v);
-    await applyResolvedTier(v);
-  }
+function setTier(tierName, { persist = true } = {}) {
+  if (!TIERS[tierName]) return;
+  activeTier = tierName;
+  if (persist) localStorage.setItem('iv-tier', tierName);
+  syncTierButtons();
+  applyResolvedTier(tierName);
+}
+document.querySelectorAll('[data-tier]').forEach(b => {
+  b.addEventListener('click', () => setTier(b.dataset.tier));
 });
+populateTierSelect();
 window.addEventListener('keydown', e => {
   if (e.code === 'Escape') {
     if (creditsOverlay && !creditsOverlay.classList.contains('hidden')) { closeCredits(); return; }
@@ -319,8 +375,11 @@ function makeEnemies() {
       { x: -30,  z: -160, heading: -Math.PI / 2 },
     ];
   const enemyModel = 'tank_5'; // all enemies are Panzer IVs for now
+  const hpMult = activeDifficultyStats().hpMult;
   return spots.map((s) => {
     const t = new Tank({ modelKey: enemyModel, x: s.x, z: s.z, heading: s.heading, isPlayer: false, scene, models });
+    t.maxHp = Math.round(t.maxHp * hpMult);
+    t.hp = t.maxHp;
     ensureTankSfxOnCreate(t);
     return t;
   });
@@ -763,7 +822,7 @@ function update(dt) {
     const r = shells[i].step(dt, [player, ...enemies], mgas, artillery);
     if (r.consumed) {
       if (!shells[i].bullet && !shells[i].visual && r.reason === 'tank' && r.target) {
-        const dmg = shells[i].owner.isPlayer ? TUNING.shellPlayerDamage : TUNING.enemy.damage;
+        const dmg = shells[i].owner.isPlayer ? TUNING.shellPlayerDamage : TUNING.enemy.damage * activeDifficultyStats().dmgMult;
         r.target.damage(dmg);
       }
       // MG emplacement interactions (tank-fired shells only)
@@ -989,18 +1048,9 @@ async function init() {
     grass = createGrass(scene, level);
     barley = createBarley(scene, level);
     resetMatch();
-    // Graphic tier: auto-detect once (frame probe), or honor a pinned preference.
+    // Graphics tier: honor the pinned preference.
     try {
-      const pref = loadPreferredTier();
-      if (pref === 'auto') {
-        activeTier = 'auto';
-        const { tier } = await detectTier({ renderer, scene, camera });
-        console.log('graphics: auto tier =', tier);
-        await applyResolvedTier(tier);
-      } else {
-        activeTier = pref;
-        await applyResolvedTier(pref);
-      }
+      await applyResolvedTier(loadPreferredTier());
     } catch (err) { console.warn('graphics: tier apply failed', err); }
   } catch (err) {
     console.error('Failed to load tank models', err);
@@ -1008,6 +1058,8 @@ async function init() {
     return;
   }
   state = 'menu';
+  populateTierSelect();
+  populateDifficultySelect();
   objectiveMarkers.hideAll();
   if (menuTitle) menuTitle.textContent = 'IRON VALLEY';
   menuOverlay.classList.remove('hidden');

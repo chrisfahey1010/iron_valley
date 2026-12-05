@@ -54,6 +54,25 @@
             <span class="key">R</span><span>Restart</span>
           </div>
         </div>
+        <div class="options-block">
+          <div class="option-row">
+            <span class="option-label">Difficulty</span>
+            <div class="segmented" id="menu-difficulty-buttons">
+              <button class="seg-btn" data-difficulty="easy">Easy</button>
+              <button class="seg-btn" data-difficulty="medium">Medium</button>
+              <button class="seg-btn" data-difficulty="hard">Hard</button>
+            </div>
+          </div>
+          <div class="option-row">
+            <span class="option-label">Graphics</span>
+            <div class="segmented" id="menu-graphics-buttons">
+              <button class="seg-btn" data-tier="low">Low</button>
+              <button class="seg-btn" data-tier="medium">Medium</button>
+              <button class="seg-btn" data-tier="high">High</button>
+              <button class="seg-btn" data-tier="ultra">Ultra</button>
+            </div>
+          </div>
+        </div>
         <button id="start-btn">START MISSION</button>
         <p class="small">Clicking start captures the mouse. Press <b>Esc</b> to release it, click again to re-capture.</p>
         <div class="credits-block">
@@ -67,7 +86,27 @@
     <div id="pause-overlay" class="overlay hidden">
       <div class="panel">
         <h1>PAUSED</h1>
-        <div class="section-label" style="margin-top:.75rem">AUDIO</div>
+        <div class="section-label" style="margin-top:.75rem">DIFFICULTY</div>
+        <div class="segmented" id="pause-difficulty-buttons">
+          <button class="seg-btn" data-difficulty="easy">Easy</button>
+          <button class="seg-btn" data-difficulty="medium">Medium</button>
+          <button class="seg-btn" data-difficulty="hard">Hard</button>
+        </div>
+        <div id="difficulty-prompt" class="hidden">
+          <span class="prompt-text">Difficulty changed — restart mission to apply it?</span>
+          <div class="prompt-buttons">
+            <button id="difficulty-restart-btn">RESTART</button>
+            <button id="difficulty-cancel-btn" class="secondary">CANCEL</button>
+          </div>
+        </div>
+        <div class="section-label" style="margin-top:1.25rem; border-top:1px solid rgba(255,255,255,.08); padding-top:1rem">GRAPHICS</div>
+        <div class="segmented" id="pause-graphics-buttons">
+          <button class="seg-btn" data-tier="low">Low</button>
+          <button class="seg-btn" data-tier="medium">Medium</button>
+          <button class="seg-btn" data-tier="high">High</button>
+          <button class="seg-btn" data-tier="ultra">Ultra</button>
+        </div>
+        <div class="section-label" style="margin-top:1.25rem; border-top:1px solid rgba(255,255,255,.08); padding-top:1rem">AUDIO</div>
         <div class="volume-row">
           <label for="master-slider">MASTER VOLUME</label>
           <div class="control-wrap"><input id="master-slider" type="range" min="0" max="100" value="100" /> <span id="master-value" class="value-badge">100%</span></div>
@@ -79,17 +118,6 @@
         <div class="volume-row">
           <label for="volume-slider">MUSIC VOLUME</label>
           <div class="control-wrap"><input id="volume-slider" type="range" min="0" max="100" value="40" /> <span id="volume-value" class="value-badge">40%</span></div>
-        </div>
-        <div class="section-label" style="margin-top:1.25rem; border-top:1px solid rgba(255,255,255,.08); padding-top:1rem">GRAPHICS</div>
-        <div class="volume-row">
-          <label for="tier-select">GRAPHICS TIER</label>
-          <select id="tier-select">
-            <option value="auto">Auto (detect)</option>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-            <option value="ultra">Ultra</option>
-          </select>
         </div>
         <div class="pause-buttons">
           <button id="credits-btn" class="secondary">CREDITS</button>
